@@ -15,3 +15,4 @@ from ws.handler.event.appliance.light import saturation
 from ws.handler.event.appliance.light import temperature
 from ws.handler.event.appliance.light import lux_balancing
 from ws.handler.event.appliance.light import circadian_rhythm
+from ws.handler.event.appliance.light import alarm
