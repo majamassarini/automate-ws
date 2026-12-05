@@ -70,3 +70,5 @@ class Handler(Parent):
 
 
 from ws.handler.appliance.light.zone import home_event_presence
+
+from ws.handler.appliance.light.zone import hue
