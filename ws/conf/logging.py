@@ -26,6 +26,7 @@ def default_logging_configuration(logging_dir, logging_level="INFO"):
                 "filename": os.path.join(logging_dir, "webserver.log"),
                 "when": "midnight",
                 "interval": 1,
+                "backupCount": 30,
             },
             "home": {
                 "formatter": "simple",
@@ -33,6 +34,7 @@ def default_logging_configuration(logging_dir, logging_level="INFO"):
                 "filename": os.path.join(logging_dir, "webserver-home.log"),
                 "when": "midnight",
                 "interval": 1,
+                "backupCount": 30,
             },
         },
         "loggers": {
