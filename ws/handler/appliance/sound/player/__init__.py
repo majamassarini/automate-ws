@@ -2,14 +2,46 @@ import home
 from ws.handler.appliance.light.indoor.dimmerable import Handler as Parent
 
 
+state = home.appliance.sound.player.state
+player_event = home.appliance.sound.player.event
+circadian_rhythm = player_event.forced.circadian_rhythm
+
+
 class Handler(Parent):
 
     KLASS = home.appliance.sound.player.Appliance
+    # The playlist, volume and volume scale each state plays.
+    VALUES = {
+        state.forced.on.State.VALUE: (
+            player_event.playlist.Event,
+            player_event.volume.Event,
+        ),
+        state.forced.sleepy_on.State.VALUE: (
+            player_event.playlist.Event,
+            player_event.sleepy_volume.Event,
+            player_event.volume_scale.Event,
+        ),
+        state.forced.circadian_rhythm.State.VALUE: (
+            player_event.volume.Event,
+            circadian_rhythm.playlist_a.Event,
+            circadian_rhythm.playlist_b.Event,
+            circadian_rhythm.playlist_c.Event,
+        ),
+        state.fade_in.State.VALUE: (
+            player_event.fade_in.playlist.Event,
+            player_event.fade_in.volume.Event,
+            player_event.fade_in.volume_scale.Event,
+        ),
+        state.fade_out.State.VALUE: (
+            player_event.fade_out.playlist.Event,
+            player_event.fade_out.volume.Event,
+            player_event.fade_out.volume_scale.Event,
+        ),
+    }
     LABEL_FADE_IN = "Fade In"
     LABEL_FADE_OUT = "Fade Out"
     ICON_FADE_IN = "ti ti-volume"
     ICON_FADE_OUT = "ti ti-volume-off"
-    ICON_FORCED_ON = "ti ti-player-play-filled"
     ICON_SLEEPY_FORCED_ON = "ti ti-moon"
     LABEL_SLEEPY_FORCED_ON = "Sleepy Forced On"
     ICON_OFF = "ti ti-player-stop-filled"
@@ -45,6 +77,11 @@ class Handler(Parent):
             == home.appliance.sound.player.state.forced.sleepy_on.State.VALUE
         ):
             return self.LABEL_SLEEPY_FORCED_ON
+        elif (
+            appliance.state.VALUE
+            == home.appliance.sound.player.state.forced.off.State.VALUE
+        ):
+            return self.LABEL_FORCED_OFF
 
     def get_icon(self, appliance):
         if (
@@ -77,132 +114,30 @@ class Handler(Parent):
             == home.appliance.sound.player.state.forced.sleepy_on.State.VALUE
         ):
             return self.ICON_SLEEPY_FORCED_ON
-
-    def is_displayed(self, appliance, event):
-        result = False
-        if (
+        elif (
             appliance.state.VALUE
-            == home.appliance.sound.player.state.forced.sleepy_on.State.VALUE
-            and type(event)
-            is home.appliance.sound.player.event.volume_scale.Event
+            == home.appliance.sound.player.state.forced.off.State.VALUE
         ):
-            result = True
-        elif isinstance(
+            return self.ICON_FORCED_OFF
+
+    def is_enum_displayed(self, appliance, event):
+        if isinstance(
             event,
             (
-                home.appliance.sound.player.event.sleepy_volume.Event,
                 home.event.presence.Event,
                 home.event.sleepiness.Event,
                 appliance.forced_enum,
             ),
         ):
-            result = True
-        elif (
-            appliance.state.VALUE
-            == home.appliance.sound.player.state.forced.on.State.VALUE
-            or appliance.state.VALUE
-            == home.appliance.sound.player.state.forced.sleepy_on.State.VALUE
-            or appliance.state.VALUE
-            == home.appliance.sound.player.state.off.State.VALUE
-        ) and (
-            isinstance(
-                event,
-                (
-                    home.appliance.sound.player.event.volume.Event,
-                    home.appliance.sound.player.event.playlist.Event,
-                ),
+            return True
+        if isinstance(event, home.event.user.Event):
+            return (
+                appliance.state.VALUE
+                == state.forced.circadian_rhythm.State.VALUE
             )
-            and not isinstance(
-                event,
-                (
-                    home.appliance.sound.player.event.fade_in.volume.Event,
-                    home.appliance.sound.player.event.fade_in.playlist.Event,
-                    home.appliance.sound.player.event.fade_out.volume.Event,
-                    home.appliance.sound.player.event.fade_out.playlist.Event,
-                    home.appliance.sound.player.event.forced.circadian_rhythm.playlist_a.Event,
-                    home.appliance.sound.player.event.forced.circadian_rhythm.playlist_b.Event,
-                    home.appliance.sound.player.event.forced.circadian_rhythm.playlist_c.Event,
-                ),
+        if isinstance(event, home.event.elapsed.Event):
+            return appliance.state.VALUE in (
+                state.fade_in.State.VALUE,
+                state.fade_out.State.VALUE,
             )
-        ):
-            result = True
-        elif (
-            appliance.state.VALUE
-            == home.appliance.sound.player.state.forced.circadian_rhythm.State.VALUE
-            and (
-                isinstance(
-                    event,
-                    (
-                        home.event.user.Event,
-                        home.appliance.sound.player.event.volume.Event,
-                        home.appliance.sound.player.event.forced.circadian_rhythm.playlist_a.Event,
-                        home.appliance.sound.player.event.forced.circadian_rhythm.playlist_b.Event,
-                        home.appliance.sound.player.event.forced.circadian_rhythm.playlist_c.Event,
-                    ),
-                )
-                and not isinstance(
-                    event,
-                    (
-                        home.appliance.sound.player.event.fade_in.volume.Event,
-                        home.appliance.sound.player.event.fade_in.playlist.Event,
-                        home.appliance.sound.player.event.fade_out.volume.Event,
-                        home.appliance.sound.player.event.fade_out.playlist.Event,
-                        home.appliance.sound.player.event.playlist.Event,
-                    ),
-                )
-            )
-        ):
-            result = True
-        elif (
-            appliance.state.VALUE
-            == home.appliance.sound.player.state.fade_in.State.VALUE
-            and (
-                isinstance(
-                    event,
-                    (
-                        home.appliance.sound.player.event.fade_in.volume.Event,
-                        home.appliance.sound.player.event.fade_in.volume_scale.Event,
-                        home.appliance.sound.player.event.fade_in.playlist.Event,
-                        home.event.elapsed.Event,
-                    ),
-                )
-                and not isinstance(
-                    event,
-                    (
-                        home.appliance.sound.player.event.fade_out.volume.Event,
-                        home.appliance.sound.player.event.fade_out.playlist.Event,
-                        home.appliance.sound.player.event.forced.circadian_rhythm.playlist_a.Event,
-                        home.appliance.sound.player.event.forced.circadian_rhythm.playlist_b.Event,
-                        home.appliance.sound.player.event.forced.circadian_rhythm.playlist_c.Event,
-                    ),
-                )
-            )
-        ):
-            result = True
-        elif (
-            appliance.state.VALUE
-            == home.appliance.sound.player.state.fade_out.State.VALUE
-            and (
-                isinstance(
-                    event,
-                    (
-                        home.appliance.sound.player.event.fade_out.volume.Event,
-                        home.appliance.sound.player.event.fade_out.volume_scale.Event,
-                        home.appliance.sound.player.event.fade_out.playlist.Event,
-                        home.event.elapsed.Event,
-                    ),
-                )
-                and not isinstance(
-                    event,
-                    (
-                        home.appliance.sound.player.event.fade_in.volume.Event,
-                        home.appliance.sound.player.event.fade_in.playlist.Event,
-                        home.appliance.sound.player.event.forced.circadian_rhythm.playlist_a.Event,
-                        home.appliance.sound.player.event.forced.circadian_rhythm.playlist_b.Event,
-                        home.appliance.sound.player.event.forced.circadian_rhythm.playlist_c.Event,
-                    ),
-                )
-            )
-        ):
-            result = True
-        return result
+        return False

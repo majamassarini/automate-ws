@@ -1,10 +1,26 @@
 import home
 from ws.handler.appliance.light import Handler as Parent
+from ws.handler.appliance.state_values import StateValues
 
 
-class Handler(Parent):
+state = home.appliance.sprinkler.state
+sprinkler_event = home.appliance.sprinkler.event
+
+
+class Handler(StateValues, Parent):
 
     KLASS = home.appliance.sprinkler.Appliance
+    # The duration each state waters for.
+    VALUES = {
+        state.on.State.VALUE: (sprinkler_event.duration.Event,),
+        state.forced.on.State.VALUE: (sprinkler_event.duration.Event,),
+        state.partially_on.State.VALUE: (
+            sprinkler_event.partially_on.duration.Event,
+        ),
+        state.forced.partially_on.State.VALUE: (
+            sprinkler_event.partially_on.duration.Event,
+        ),
+    }
     LABEL_PARTIALLY_ON = "Partially On"
     LABEL_FORCED_PARTIALLY_ON = "Forced Partially On"
     ICON_ON = "ti ti-droplets"
@@ -75,33 +91,3 @@ class Handler(Parent):
             == home.appliance.sprinkler.state.forced.partially_on.State.VALUE
         ):
             return self.ICON_FORCED_PARTIALLY_ON
-
-    def is_displayed(self, appliance, event):
-        result = True
-        if (
-            appliance.state.VALUE
-            == home.appliance.sprinkler.state.forced.on.State.VALUE
-            or appliance.state.VALUE
-            == home.appliance.sprinkler.state.forced.off.State.VALUE
-            or appliance.state.VALUE
-            == home.appliance.sprinkler.state.on.State.VALUE
-            or appliance.state.VALUE
-            == home.appliance.sprinkler.state.off.State.VALUE
-        ) and isinstance(
-            event, home.appliance.sprinkler.event.partially_on.duration.Event
-        ):
-            result = False
-        elif (
-            appliance.state.VALUE
-            == home.appliance.sprinkler.state.forced.partially_on.State.VALUE
-            or appliance.state.VALUE
-            == home.appliance.sprinkler.state.partially_on.State.VALUE
-        ) and (
-            isinstance(event, home.appliance.sprinkler.event.duration.Event)
-            and not isinstance(
-                event,
-                home.appliance.sprinkler.event.partially_on.duration.Event,
-            )
-        ):
-            result = False
-        return result

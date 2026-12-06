@@ -1,10 +1,22 @@
 import home
 from ws.handler.appliance.light import Handler as Parent
+from ws.handler.appliance.state_values import StateValues
 
 
-class Handler(Parent):
+state = home.appliance.thermostat.presence.state
+thermostat_event = home.appliance.thermostat.presence.event
+
+
+class Handler(StateValues, Parent):
 
     KLASS = home.appliance.thermostat.presence.Appliance
+    # The setpoint each state heats to.
+    VALUES = {
+        state.on.State.VALUE: (thermostat_event.setpoint.Event,),
+        state.forced.on.State.VALUE: (thermostat_event.setpoint.Event,),
+        state.keep.State.VALUE: (thermostat_event.keep.setpoint.Event,),
+        state.forced.keep.State.VALUE: (thermostat_event.keep.setpoint.Event,),
+    }
     LABEL_KEEP = "Keeping"
     LABEL_FORCED_KEEP = "Forced keeping"
     ICON_ON = "ti ti-flame"
