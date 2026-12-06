@@ -1,10 +1,30 @@
 import home
+from ws.handler.appliance.state_values import StateValues
 from ws.handler.appliance.light import Handler as Parent
 
 
-class Handler(Parent):
+state = home.appliance.light.indoor.dimmerable.state
+light_event = home.appliance.light.event
+
+
+class Handler(StateValues, Parent):
 
     KLASS = home.appliance.light.indoor.dimmerable.Appliance
+    VALUES = {
+        state.forced.on.State.VALUE: (light_event.brightness.Event,),
+        state.forced.show.State.VALUE: (
+            light_event.show.period.Event,
+            light_event.show.cycles.Event,
+            light_event.show.starting_brightness.Event,
+            light_event.show.ending_brightness.Event,
+        ),
+        state.forced.lux_balance.State.VALUE: (
+            light_event.lux_balancing.brightness.Event,
+        ),
+        state.forced.circadian_rhythm.State.VALUE: (
+            light_event.circadian_rhythm.brightness.Event,
+        ),
+    }
     LABEL_FORCED_SHOW = "In a show"
     LABEL_FORCED_CIRCADIAN_RHYTHM = "Following circadian rhythm"
     LABEL_FORCED_LUX_BALANCING = "Lux balancing"
@@ -76,8 +96,7 @@ class Handler(Parent):
         ):
             return self.ICON_FORCED_LUX_BALANCING
 
-    def is_displayed(self, appliance, event):
-        result = False
+    def is_enum_displayed(self, appliance, event):
         if isinstance(
             event,
             (
@@ -86,38 +105,8 @@ class Handler(Parent):
                 appliance.forced_enum,
             ),
         ):
-            result = True
-        elif appliance.state.VALUE == home.appliance.light.indoor.dimmerable.state.forced.on.State.VALUE and type(
-            event
-        ) == type(
-            home.appliance.light.event.brightness.Event(0)
-        ):  # noqa
-            result = True
-        elif (
-            appliance.state.VALUE
-            == home.appliance.light.indoor.dimmerable.state.forced.show.State.VALUE
-            and isinstance(
-                event,
-                (
-                    home.event.waveform.Event,
-                    home.appliance.light.event.show.period.Event,
-                    home.appliance.light.event.show.cycles.Event,
-                    home.appliance.light.event.show.ending_brightness.Event,
-                    home.appliance.light.event.show.starting_brightness.Event,
-                ),
-            )
-        ):
-            result = True
-        elif appliance.state.VALUE == home.appliance.light.indoor.dimmerable.state.forced.lux_balance.State.VALUE and type(
-            event
-        ) == type(
-            home.appliance.light.event.lux_balancing.brightness.Event(0)
-        ):  # noqa
-            result = True
-        elif appliance.state.VALUE == home.appliance.light.indoor.dimmerable.state.forced.circadian_rhythm.State.VALUE and type(
-            event
-        ) == type(
-            home.appliance.light.event.circadian_rhythm.brightness.Event(0)
-        ):  # noqa
-            result = True
-        return result
+            return True
+        return (
+            isinstance(event, home.event.waveform.Event)
+            and appliance.state.VALUE == state.forced.show.State.VALUE
+        )

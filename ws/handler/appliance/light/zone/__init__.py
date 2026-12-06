@@ -49,12 +49,12 @@ class Handler(Parent):
             appliance.state.VALUE
             == home.appliance.light.zone.state.alarmed.off.State.VALUE
         ):
-            return self.ICON_ALARMED_ON
+            return self.ICON_ALARMED_OFF
         elif (
             appliance.state.VALUE
             == home.appliance.light.zone.state.alarmed.on.State.VALUE
         ):
-            return self.ICON_ALARMED_OFF
+            return self.ICON_ALARMED_ON
         elif (
             appliance.state.VALUE
             == home.appliance.light.zone.state.forced.on.State.VALUE
