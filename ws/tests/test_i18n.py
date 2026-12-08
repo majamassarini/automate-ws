@@ -106,6 +106,27 @@ class TestMakeTranslate(unittest.TestCase):
         self.assertEqual(self._it("Cron"), "Pianificato")
         self.assertEqual(self._it("Entering State"), "Ingresso stato")
 
+    def test_italian_sun_hit_is_about_the_window_not_sunset(self):
+        self.assertEqual(
+            self._it("Is the sun coming in through the window?"),
+            "Il sole entra dalla finestra?",
+        )
+        self.assertEqual(
+            self._it("Sun is coming in through the window"),
+            "Il sole entra dalla finestra",
+        )
+        self.assertEqual(
+            self._it("Sun is no longer coming in through the window"),
+            "Il sole non entra più dalla finestra",
+        )
+        self.assertEqual(self._it("Sunhit"), "Il sole entra dalla finestra")
+        self.assertEqual(
+            self._it("Sunleft"), "Il sole non entra più dalla finestra"
+        )
+        self.assertEqual(
+            self._it("Sun Left"), "Il sole non entra più dalla finestra"
+        )
+
 
 # ---------------------------------------------------------------------------
 # Timestamp formatting

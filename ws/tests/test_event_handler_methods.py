@@ -2,7 +2,7 @@
 tests because the relevant appliance types or event values are absent from
 the test fixture.
 
-Covers: motion, scene, power-production-duration, clima-season handlers
+Covers: motion, sun hit, scene, power-production-duration, clima-season handlers
 (_get_str, get_icon, get_description) and the int/float/str appliance-event
 handler post() and utility methods.
 """
@@ -14,6 +14,7 @@ import home
 
 from ws.handler.event.enum.motion import Handler as MotionHandler
 from ws.handler.event.enum.scene import Handler as SceneHandler
+from ws.handler.event.enum.sun.hit import Handler as SunHitHandler
 from ws.handler.event.enum.power.production.duration import (
     Handler as PowerProductionDurationHandler,
 )
@@ -77,6 +78,54 @@ class TestMotionHandler(unittest.TestCase):
     def test_get_icon_unknown_returns_event(self):
         sentinel = object()
         self.assertIs(self.h.get_icon(sentinel), sentinel)
+
+
+# ---------------------------------------------------------------------------
+# Sun hit handler: is the sun coming in through the window?
+# ---------------------------------------------------------------------------
+
+
+class TestSunHitHandler(unittest.TestCase):
+
+    def setUp(self):
+        self.h = SunHitHandler(_H)
+
+    def test_label_is_about_the_window(self):
+        self.assertEqual(
+            self.h.LABEL, "Is the sun coming in through the window?"
+        )
+
+    def test_get_str_sunhit(self):
+        self.assertEqual(
+            self.h._get_str(home.event.sun.hit.Event.Sunhit), self.h.YES
+        )
+
+    def test_get_str_sunleft(self):
+        self.assertEqual(
+            self.h._get_str(home.event.sun.hit.Event.Sunleft), self.h.NO
+        )
+
+    def test_get_description_sunhit(self):
+        self.assertEqual(
+            self.h.get_description(home.event.sun.hit.Event.Sunhit),
+            "Sun is coming in through the window",
+        )
+
+    def test_get_description_sunleft(self):
+        self.assertEqual(
+            self.h.get_description(home.event.sun.hit.Event.Sunleft),
+            "Sun is no longer coming in through the window",
+        )
+
+    def test_get_icon_sunhit(self):
+        self.assertEqual(
+            self.h.get_icon(home.event.sun.hit.Event.Sunhit), "ti ti-sun"
+        )
+
+    def test_get_icon_sunleft(self):
+        self.assertEqual(
+            self.h.get_icon(home.event.sun.hit.Event.Sunleft), "ti ti-window"
+        )
 
 
 # ---------------------------------------------------------------------------
