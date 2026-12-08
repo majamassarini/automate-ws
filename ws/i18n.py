@@ -130,6 +130,7 @@ _IT: dict[str, str] = {
     "Off": "Spento",
     "Fade In": "Accensione progressiva",
     "Fade Out": "Spegnimento progressivo",
+    "Greeting": "Buongiorno",
     "Forced On": "Forzato acceso",
     "Forced Circadian Rhythm": "Ritmo circadiano forzato",
     "Circadian Rhythm": "Ritmo circadiano",
@@ -225,6 +226,8 @@ _IT: dict[str, str] = {
     # ---- composite enum descriptions (LABEL + _get_str, no override) ----
     "Elapsed yes": "Trascorso sì",
     "Elapsed no": "Trascorso no",
+    "Greeting yes": "Buongiorno sì",
+    "Greeting no": "Buongiorno no",
     "Detach logic is enabled": "Logica scollegata abilitata",
     "Detach logic is disabled": "Logica scollegata disabilitata",
     "Scene is playing": "Scena in riproduzione",

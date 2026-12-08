@@ -32,6 +32,14 @@ class Handler(Parent):
             player_event.fade_in.volume.Event,
             player_event.fade_in.volume_scale.Event,
         ),
+        # Ramps from the fade in volume to the regular volume as the fade
+        # in volume scale goes from 0 to 100.
+        state.greeting.State.VALUE: (
+            player_event.playlist.Event,
+            player_event.fade_in.volume.Event,
+            player_event.volume.Event,
+            player_event.fade_in.volume_scale.Event,
+        ),
         state.fade_out.State.VALUE: (
             player_event.fade_out.playlist.Event,
             player_event.fade_out.volume.Event,
@@ -40,6 +48,8 @@ class Handler(Parent):
     }
     LABEL_FADE_IN = "Fade In"
     LABEL_FADE_OUT = "Fade Out"
+    LABEL_GREETING = "Greeting"
+    ICON_GREETING = "ti ti-mood-happy"
     ICON_FADE_IN = "ti ti-volume"
     ICON_FADE_OUT = "ti ti-volume-off"
     ICON_SLEEPY_FORCED_ON = "ti ti-moon"
@@ -62,6 +72,8 @@ class Handler(Parent):
             == home.appliance.sound.player.state.fade_out.State.VALUE
         ):
             return self.LABEL_FADE_OUT
+        elif appliance.state.VALUE == state.greeting.State.VALUE:
+            return self.LABEL_GREETING
         elif (
             appliance.state.VALUE
             == home.appliance.sound.player.state.forced.on.State.VALUE
@@ -99,6 +111,8 @@ class Handler(Parent):
             == home.appliance.sound.player.state.fade_out.State.VALUE
         ):
             return self.ICON_FADE_OUT
+        elif appliance.state.VALUE == state.greeting.State.VALUE:
+            return self.ICON_GREETING
         elif (
             appliance.state.VALUE
             == home.appliance.sound.player.state.forced.on.State.VALUE
@@ -126,6 +140,7 @@ class Handler(Parent):
             (
                 home.event.presence.Event,
                 home.event.sleepiness.Event,
+                player_event.greeting.Event,
                 appliance.forced_enum,
             ),
         ):
@@ -139,5 +154,6 @@ class Handler(Parent):
             return appliance.state.VALUE in (
                 state.fade_in.State.VALUE,
                 state.fade_out.State.VALUE,
+                state.greeting.State.VALUE,
             )
         return False
