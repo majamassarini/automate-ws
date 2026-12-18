@@ -64,6 +64,11 @@
     - !home.appliance.light.event.forced.Event.On
     - !home.appliance.light.event.forced.Event.Off
 
+- !date.Trigger
+  name: "scheduled event"
+  notify events: [ !home.appliance.light.event.forced.Event.On ]
+  run_date: 2099-01-01 07:30:00
+
 - !state.entering.Trigger
   name: "entering on"
   notify events: [ !home.appliance.light.event.forced.Event.On ]
