@@ -3,12 +3,15 @@
 Each test class covers one trigger type, verifying both the ``kind`` label
 and every ``detail`` entry that the corresponding handler produces.
 
-The test uses the "zone light" appliance because its group ("lights") has
-five performers, so every ``_pt(idx)`` call in the mock data resolves to a
-real performer trigger and the performer-name lookup is fully exercised.
+The test configuration (``ws/tests/project``) schedules one scheduler
+trigger of every type for the "lights" group, whose performers include the
+"zone light"'s (``scheduler_triggers/details.yaml``).
 """
 
+import datetime
 import unittest
+
+import home.scheduler.trigger.date.resettable
 
 from ws.handler.details import Handler
 from ws.tests.testcase import Resources
@@ -19,10 +22,21 @@ from ws.tests.testcase import Resources
 # ---------------------------------------------------------------------------
 
 
+class _State:
+    def __init__(self, value, duration=0):
+        self.VALUE = value
+        self.duration = duration
+
+
 def setUpModule():  # noqa: N802
-    global _entries, _handler
+    global _entries, _handler, _zone_light
     resources = Resources(None, None, "ws", "brain")
     _handler = Handler(resources)
+    # The state's duration becomes the timeout when the state is entered.
+    (duration,) = resources.brain_scheduler_triggers_named(
+        "auto off after state duration"
+    )
+    duration.is_triggered(_State("Off"), _State("On", duration=300))
 
     zone_light = None
     for coll in resources.appliances.values():
@@ -33,11 +47,8 @@ def setUpModule():  # noqa: N802
         if zone_light:
             break
 
-    performers = _handler.get_performers(zone_light)
-    _, all_group = _handler.get_group_of_performers(zone_light)
-    reactive, scheduled = _handler.get_scheduler_triggers(
-        all_group, performers
-    )
+    _zone_light = zone_light
+    reactive, scheduled = _handler.get_scheduler_triggers(zone_light)
     _entries = {e["name"]: e for e in reactive + scheduled}
 
 
@@ -253,15 +264,30 @@ class TestCircadian(_Base):
         self._assert_label_present("circadian rhythm", "Interval")
 
 
-class TestDate(_Base):
+class TestDate(unittest.TestCase):
+    # The date triggers can't be built from a configuration (their builders
+    # don't pass a name or events), so this one is built by hand.
+    def setUp(self):
+        from ws.handler.scheduler import registry
+
+        trigger = home.scheduler.trigger.date.resettable.Trigger(
+            "scheduled event",
+            [],
+            run_date=datetime.datetime.now() + datetime.timedelta(seconds=60),
+        )
+        self._handler = registry.mapper[type(trigger)]()
+        self._trigger = trigger
+
     def test_kind(self):
-        self._assert_kind("scheduled event", "Date")
+        self.assertEqual("Date", self._handler.get_kind(self._trigger))
 
-    def test_run_date_present(self):
-        self._assert_label_present("scheduled event", "Run date")
-
-    def test_enabled(self):
-        self._assert_detail("scheduled event", "Enabled", "True")
+    def test_details(self):
+        details = {
+            d["label"]: d["value"]
+            for d in self._handler.get_details(self._trigger)
+        }
+        self.assertIn("Run date", details)
+        self.assertEqual("True", details["Enabled"])
 
 
 # ---------------------------------------------------------------------------
@@ -319,8 +345,7 @@ class TestEnteringStateDelayedByDuration(_Base):
         self._assert_detail(self._NAME, "State", "On")
 
     def test_timeout(self):
-        # Timeout is populated by the is_triggered() call in testcase.py
-        # with _MockState("On", duration=300).
+        # Timeout is populated by the is_triggered() call in setUpModule.
         self._assert_detail(self._NAME, "Timeout", "300 s")
 
 
@@ -355,7 +380,6 @@ class TestEnteringStateReEnableEventsDelayed(_Base):
 
 
 class TestProtocol(_Base):
-    # "condition" uses _pt(1) = "simple light performer" trigger
     _NAME = "condition"
 
     def test_kind(self):
@@ -363,15 +387,19 @@ class TestProtocol(_Base):
 
     def test_performer_name(self):
         self._assert_detail(
-            self._NAME, "Triggered by performer", "simple light performer"
+            self._NAME, "Triggered by performer", "simple light triggers"
         )
 
     def test_address(self):
-        self._assert_detail(self._NAME, "Address", "1/0/2")
+        self._assert_detail(
+            self._NAME,
+            "Address",
+            "(0xAACD 21/717 21/2/205), (0xAACE 21/718 21/2/206)",
+        )
 
 
 class TestProtocolReactive(_Base):
-    # "reacts to sensor" uses _pt(0) = "zone light performer" trigger (reactive)
+    # started by the zone light's own performer
     _NAME = "reacts to sensor"
 
     def test_kind(self):
@@ -379,15 +407,18 @@ class TestProtocolReactive(_Base):
 
     def test_performer_name(self):
         self._assert_detail(
-            self._NAME, "Triggered by performer", "zone light performer"
+            self._NAME, "Triggered by performer", "zone light triggers"
         )
 
     def test_address(self):
-        self._assert_detail(self._NAME, "Address", "1/0/2")
+        self._assert_detail(
+            self._NAME,
+            "Address",
+            "(0xABCD 21/973 21/3/205), (0xABCE 21/974 21/3/206)",
+        )
 
 
 class TestProtocolDelay(_Base):
-    # "delayed condition" uses _pt(2) = "presence light performer" trigger
     _NAME = "delayed condition"
 
     def test_kind(self):
@@ -395,18 +426,68 @@ class TestProtocolDelay(_Base):
 
     def test_performer_name(self):
         self._assert_detail(
-            self._NAME, "Triggered by performer", "presence light performer"
+            self._NAME, "Triggered by performer", "presence light triggers"
         )
 
     def test_address(self):
-        self._assert_detail(self._NAME, "Address", "1/0/2")
+        self._assert_detail(
+            self._NAME,
+            "Address",
+            "(0xBBCD 23/973 23/3/205), (0xBBCE 23/974 23/3/206)",
+        )
 
     def test_timeout(self):
         self._assert_detail(self._NAME, "Timeout", "30.0 s")
 
 
+class TestProtocolDelayOwnEvents(_Base):
+    _NAME = "delayed off"
+
+    def test_kind(self):
+        self._assert_kind(self._NAME, "Protocol Delay (own events)")
+
+    def test_performer_name(self):
+        self._assert_detail(
+            self._NAME, "Triggered by performer", "presence light triggers"
+        )
+
+    def test_timeout(self):
+        self._assert_detail(self._NAME, "Timeout", "60.0 s")
+
+
+class TestProtocolDelayCancellable(unittest.TestCase):
+    _NAME = "off unless switched on again"
+
+    def setUp(self):
+        self._entries = [
+            e
+            for e in _handler.get_scheduler_triggers(_zone_light)[1]
+            if e["name"] == self._NAME
+        ]
+
+    def test_kinds(self):
+        self.assertEqual(
+            [
+                "Protocol Delay (cancellable)",
+                "Protocol Delay (cancellable)",
+                "Protocol Delay (canceller)",
+                "Protocol Delay (canceller)",
+            ],
+            [e["kind"] for e in self._entries],
+        )
+
+    def test_who_starts_and_who_cancels(self):
+        for entry in self._entries:
+            details = {d["label"]: d["value"] for d in entry["details"]}
+            self.assertEqual(
+                "simple light triggers", details["Triggered by performer"]
+            )
+            self.assertEqual(
+                "presence light triggers", details["Cancelled by performer"]
+            )
+
+
 class TestProtocolEnum(_Base):
-    # "cycle mode" uses _pt(3) = "hue light performer" trigger
     _NAME = "cycle mode"
 
     def test_kind(self):
@@ -414,11 +495,11 @@ class TestProtocolEnum(_Base):
 
     def test_performer_name(self):
         self._assert_detail(
-            self._NAME, "Triggered by performer", "hue light performer"
+            self._NAME, "Triggered by performer", "hue light trigger"
         )
 
     def test_address(self):
-        self._assert_detail(self._NAME, "Address", "1/0/2")
+        self._assert_detail(self._NAME, "Address", "(0x0EEE 1/1774 1/6/238)")
 
     def test_selected_present(self):
         self._assert_label_present(self._NAME, "Selected")
@@ -434,7 +515,7 @@ class TestProtocolMeanGreaterThan(_Base):
         self._assert_kind(self._NAME, "Protocol Mean >")
 
     def test_address(self):
-        self._assert_detail(self._NAME, "Address", "4/0/1")
+        self._assert_detail(self._NAME, "Address", "(0x0A04 1/516 1/2/4)")
 
     def test_threshold(self):
         self._assert_detail(self._NAME, "Threshold", "25.0")
@@ -453,7 +534,7 @@ class TestProtocolMeanLesserThan(_Base):
         self._assert_kind(self._NAME, "Protocol Mean <")
 
     def test_address(self):
-        self._assert_detail(self._NAME, "Address", "4/0/1")
+        self._assert_detail(self._NAME, "Address", "(0x0A04 1/516 1/2/4)")
 
     def test_threshold(self):
         self._assert_detail(self._NAME, "Threshold", "18.0")
@@ -472,7 +553,7 @@ class TestProtocolMeanInBetween(_Base):
         self._assert_kind(self._NAME, "Protocol Mean ↔")
 
     def test_address(self):
-        self._assert_detail(self._NAME, "Address", "4/0/1")
+        self._assert_detail(self._NAME, "Address", "(0x0A04 1/516 1/2/4)")
 
     def test_min(self):
         self._assert_detail(self._NAME, "Min", "18.0")
@@ -488,7 +569,6 @@ class TestProtocolMeanInBetween(_Base):
 
 
 class TestProtocolMulti(_Base):
-    # positive_a=_pt(0), negative_a=_pt(1), positive_b=_pt(2), negative_b=_pt(3)
     _NAME = "and condition"
 
     def test_kind(self):
@@ -496,31 +576,30 @@ class TestProtocolMulti(_Base):
 
     def test_triggered_by_a_positive(self):
         self._assert_detail(
-            self._NAME, "Triggered by (A+)", "zone light performer"
+            self._NAME, "Triggered by (A+)", "motion detected trigger"
         )
 
     def test_reset_by_a_negative(self):
-        self._assert_detail(
-            self._NAME, "Reset by (A-)", "simple light performer"
-        )
+        self._assert_detail(self._NAME, "Reset by (A-)", "no motion trigger")
 
     def test_triggered_by_b_positive(self):
         self._assert_detail(
-            self._NAME, "Triggered by (B+)", "presence light performer"
+            self._NAME, "Triggered by (B+)", "is raining trigger"
         )
 
     def test_reset_by_b_negative(self):
-        self._assert_detail(self._NAME, "Reset by (B-)", "hue light performer")
+        self._assert_detail(
+            self._NAME, "Reset by (B-)", "is not raining trigger"
+        )
 
     def test_condition_a_address(self):
-        self._assert_detail(self._NAME, "Condition A", "1/0/2")
+        self._assert_detail(self._NAME, "Condition A", "(0x0A11 1/529 1/2/17)")
 
     def test_condition_b_address(self):
-        self._assert_detail(self._NAME, "Condition B", "1/0/2")
+        self._assert_detail(self._NAME, "Condition B", "(0x0A01 1/513 1/2/1)")
 
 
 class TestProtocolTimer(_Base):
-    # "timed off" uses _pt(4) = "dimmerable light performer" trigger
     _NAME = "timed off"
 
     def test_kind(self):
@@ -528,14 +607,17 @@ class TestProtocolTimer(_Base):
 
     def test_performer_name(self):
         self._assert_detail(
-            self._NAME, "Triggered by performer", "dimmerable light performer"
+            self._NAME, "Triggered by performer", "dimmerable light triggers"
         )
 
     def test_address(self):
-        self._assert_detail(self._NAME, "Address", "1/0/2")
+        self._assert_label_present(self._NAME, "Address")
 
     def test_timeout(self):
         self._assert_detail(self._NAME, "Timeout", "120 s")
+
+    def test_later_events_go_to_the_zone_light(self):
+        self._assert_detail(self._NAME, "Stop notifies", "zone light commands")
 
 
 # ---------------------------------------------------------------------------

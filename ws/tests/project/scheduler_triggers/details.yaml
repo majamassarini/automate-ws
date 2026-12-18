@@ -1,0 +1,203 @@
+# One scheduler trigger of every type, scheduled for the lights
+# (scheduler/details.yaml): the details page shows each with its kind and
+# details.
+
+- !sun.sunhit.Trigger
+  name: "sunhit south windows"
+  notify more events: [ !home.appliance.light.event.forced.Event.Off ]
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+  position: !Position { bottom_altitude: 10.0, upper_altitude: 90.0, min_azimuth: 10.0, max_azimuth: 160.0 }
+
+- !sun.sunleft.Trigger
+  name: "sunleft south windows"
+  notify more events: [ !home.appliance.light.event.forced.Event.Not ]
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+  position: !Position { bottom_altitude: 10.0, upper_altitude: 90.0, min_azimuth: 10.0, max_azimuth: 160.0 }
+
+- !sun.twilight.civil.sunrise.Trigger
+  name: "civil twilight sunrise"
+  notify more events: [ !home.appliance.light.event.forced.Event.Off ]
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+
+- !sun.twilight.civil.sunset.Trigger
+  name: "civil twilight sunset"
+  notify more events: [ !home.appliance.light.event.forced.Event.On ]
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+
+- !sun.twilight.astronomical.sunrise.Trigger
+  name: "astronomical twilight sunrise"
+  notify more events: [ !home.appliance.light.event.forced.Event.Off ]
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+
+- !sun.twilight.astronomical.sunset.Trigger
+  name: "astronomical twilight sunset"
+  notify more events: [ !home.appliance.light.event.forced.Event.On ]
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+
+- !cron.Trigger
+  name: "morning alarm"
+  notify events: [ !home.appliance.light.event.forced.Event.On ]
+  hour: 7
+  minute: 30
+
+- !interval.Trigger
+  name: "temperature check"
+  notify events: [ !home.appliance.light.event.forced.Event.Not ]
+  minutes: 10
+
+- !circadian_rhythm.Trigger
+  name: "circadian rhythm"
+  events: [ ]
+  events_in_a_day:
+    - !home.appliance.light.event.forced.Event.On
+    - !home.appliance.light.event.forced.Event.Off
+
+- !state.entering.Trigger
+  name: "entering on"
+  notify events: [ !home.appliance.light.event.forced.Event.On ]
+  when appliance state became: "On"
+
+- !state.exiting.Trigger
+  name: "exiting on"
+  notify events: [ !home.appliance.light.event.forced.Event.Off ]
+  when appliance state is no more: "On"
+
+- !state.entering.delay.Trigger
+  name: "auto off after 30 min"
+  notify events: [ !home.appliance.light.event.forced.Event.Off ]
+  when appliance state became: "On"
+  and timeout expires: 1800.0
+
+- !state.exiting.delay.Trigger
+  name: "confirm off after 5 min"
+  notify events: [ !home.appliance.light.event.forced.Event.Not ]
+  when appliance state is no more: "On"
+  and timeout expires: 300.0
+
+- !state.entering.delay.duration.Trigger
+  name: "auto off after state duration"
+  notify events: [ !home.appliance.light.event.forced.Event.Off ]
+  when appliance state became (and appliance state duration elapsed): "On"
+
+- !state.entering.disable_events.Trigger
+  name: "disable forced off on entry"
+  disable events: [ !home.appliance.light.event.forced.Event.Off ]
+  when appliance state became: "On"
+
+- !state.entering.delay.enable_events.Trigger
+  name: "re-enable forced off after grace"
+  enable events: [ !home.appliance.light.event.forced.Event.Off ]
+  when appliance state became: "On"
+  and timeout expires: 5.0
+
+- !protocol.Trigger
+  name: "condition"
+  notify more events: [ !home.appliance.light.event.forced.Event.On ]
+  when triggered performers: "simple light triggers"
+
+- !protocol.Trigger
+  name: "reacts to sensor"
+  notify more events: [ ]
+  when triggered performers: "zone light triggers"
+
+- !protocol.delay.Trigger
+  name: "delayed condition"
+  notify more events: [ ]
+  when triggered performers: "presence light triggers"
+  and timeout expires: 30.0
+
+- !protocol.delay.own_events.Trigger
+  name: "delayed off"
+  notify events: [ !home.appliance.light.event.forced.Event.Off ]
+  when triggered performers: "presence light triggers"
+  and timeout expires: 60.0
+
+- !protocol.delay.cancellable.Trigger
+  name: "off unless switched on again"
+  notify events: [ !home.appliance.light.event.forced.Event.Off ]
+  when triggered performers: "simple light triggers"
+  unless before triggered performers: "presence light triggers"
+  and timeout expires: 90.0
+
+- !protocol.enum.Trigger
+  name: "cycle mode"
+  notify more events: [ ]
+  plus selected event: !home.event.user.Event.A
+  or: "next"
+  when triggered performers: "hue light trigger"
+
+- !protocol.mean.GreaterThan
+  name: "temp high"
+  notify more events: [ !home.appliance.light.event.forced.Event.Off ]
+  when triggered performers: "sun brightness trigger"
+  num of samples: 10
+  hit value: 25.0
+  timeout seconds: 60.0
+
+- !protocol.mean.LesserThan
+  name: "temp low"
+  notify more events: [ !home.appliance.light.event.forced.Event.On ]
+  when triggered performers: "sun brightness trigger"
+  num of samples: 10
+  hit value: 18.0
+  timeout seconds: 60.0
+
+- !protocol.mean.InBetween
+  name: "temp comfortable"
+  notify more events: [ !home.appliance.light.event.forced.Event.Not ]
+  when triggered performers: "sun brightness trigger"
+  num of samples: 10
+  min value: 18.0
+  max value: 25.0
+  timeout seconds: 60.0
+
+- !protocol.multi.Trigger
+  name: "and condition"
+  notify more events: [ !home.appliance.light.event.forced.Event.On ]
+  when A is triggered by performer: "motion detected trigger"
+  and A is not reset by performer: "no motion trigger"
+  and B is triggered by performer: "is raining trigger"
+  and B is not reset by performer: "is not raining trigger"
+
+- !protocol.timer.Trigger
+  name: "timed off"
+  notify more events: [ ]
+  when triggered performers: "dimmerable light triggers"
+  wait for seconds: 120
+  and notify new events: [ !home.appliance.light.event.forced.Event.Off ]
+  to performers: "zone light commands"
+
+- !crawler.osmer_fvg.will_rain.on.Trigger
+  name: "will rain tomorrow"
+  notify more events: [ !home.appliance.light.event.forced.Event.On ]
+  url: "http://www.osmer.fvg.it/rss.php?ln=&id=7"
+  zone: 4
+  probability: 60
+
+- !crawler.osmer_fvg.will_rain.off.Trigger
+  name: "will not rain tomorrow"
+  notify more events: [ !home.appliance.light.event.forced.Event.Off ]
+  url: "http://www.osmer.fvg.it/rss.php?ln=&id=7"
+  zone: 4
+  probability: 60
+
+# Its later events reach the outdoor curtain, which no schedule is for.
+- !protocol.timer.Trigger
+  name: "close the curtain later"
+  notify more events: [ ]
+  when triggered performers: "zone light triggers"
+  wait for seconds: 60
+  and notify new events: [ !home.appliance.curtain.event.forced.Event.Closed ]
+  to performers: "outdoor curtain commands"

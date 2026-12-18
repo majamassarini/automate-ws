@@ -1,6 +1,6 @@
 - !Performer
   name: "presence socket triggers"
-  for appliance: "presence sockets"
+  for appliance: "presence socket"
   commands: [ ]
   triggers:
     - !knx_plugin.trigger.dpt_switch.On
@@ -14,14 +14,14 @@
 
 - !Performer
   name: "presence socket commands"
-  for appliance: "presence sockets"
+  for appliance: "presence socket"
   commands:
     - !knx_plugin.command.dpt_switch.OnOff {addresses: [0xEE,]}
 
 
 - !Performer
   name: "christmas socket triggers"
-  for appliance: "christmas sockets"
+  for appliance: "christmas socket"
   commands: [ ]
   triggers:
     - !knx_plugin.trigger.dpt_switch.On
@@ -35,7 +35,7 @@
 
 - !Performer
   name: "christmas socket commands"
-  for appliance: "christmas sockets"
+  for appliance: "christmas socket"
   commands:
     - !knx_plugin.command.dpt_switch.OnOff {addresses: [0xFF,]}
 

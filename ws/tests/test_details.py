@@ -24,13 +24,7 @@ class DetailsTestCase(MyHomeTestCase):
         found = False
         for collection in resources.appliances:
             for appliance in resources.appliances[collection]:
-                performers = handler.get_performers(appliance)
-                _, all_group_performers = handler.get_group_of_performers(
-                    appliance
-                )
-                reactive, scheduled = handler.get_scheduler_triggers(
-                    all_group_performers, performers
-                )
+                reactive, scheduled = handler.get_scheduler_triggers(appliance)
                 for entry in reactive + scheduled:
                     for detail in entry["details"]:
                         if detail["label"] in (

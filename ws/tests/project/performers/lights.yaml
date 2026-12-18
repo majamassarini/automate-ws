@@ -1,6 +1,6 @@
 lights:
-  - zone light
-  - simple light
-  - presence light
-  - hue light
-  - dimmerable light
+  - zone light commands
+  - simple light commands
+  - presence light commands
+  - hue light lifx commands
+  - dimmerable light commands
