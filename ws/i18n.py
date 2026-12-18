@@ -67,6 +67,7 @@ _IT: dict[str, str] = {
     "Reset by (A-)": "Resettato (A-)",
     "Triggered by (B+)": "Attivato (B+)",
     "Reset by (B-)": "Resettato (B-)",
+    "Cancelled by performer": "Annullato dall'esecutore",
     "Condition A": "Condizione A",
     "Condition B": "Condizione B",
     "Direct input": "Ingresso diretto",
@@ -96,6 +97,9 @@ _IT: dict[str, str] = {
     # trigger kinds (used via _(trigger.kind) in templates)
     "Protocol": "Protocollo",
     "Protocol Delay": "Protocollo ritardato",
+    "Protocol Delay (own events)": "Protocollo ritardato (eventi propri)",
+    "Protocol Delay (cancellable)": "Protocollo ritardato (annullabile)",
+    "Protocol Delay (canceller)": "Protocollo ritardato (annullamento)",
     "Protocol Enum": "Protocollo enum",
     "Protocol Mean >": "Protocollo media >",
     "Protocol Mean <": "Protocollo media <",

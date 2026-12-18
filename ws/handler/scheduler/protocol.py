@@ -5,7 +5,7 @@ def _protocol_trigger_addresses(pt):
     """Try to extract address list from a wrapped protocol trigger."""
     details = []
     try:
-        addrs = ", ".join(pt.addresses)
+        addrs = ", ".join(str(address) for address in pt.addresses)
         if addrs:
             details.append({"label": "Address", "value": addrs})
     except (AttributeError, TypeError):
@@ -45,6 +45,32 @@ try:
             return details
 
 except ImportError:
+    pass
+
+
+try:
+    import home.scheduler.trigger.protocol.delay.own_events
+
+    class DelayOwnEventsHandler(DelayHandler):
+        KLASS = home.scheduler.trigger.protocol.delay.own_events.Trigger
+        KIND = "Protocol Delay (own events)"
+
+except (ImportError, NameError):
+    pass
+
+
+try:
+    import home.scheduler.trigger.protocol.delay.cancellable
+
+    class DelayCancellableHandler(DelayHandler):
+        KLASS = home.scheduler.trigger.protocol.delay.cancellable.Trigger
+        KIND = "Protocol Delay (cancellable)"
+
+    class DelayCancellerHandler(Handler):
+        KLASS = home.scheduler.trigger.protocol.delay.cancellable.Canceller
+        KIND = "Protocol Delay (canceller)"
+
+except (ImportError, NameError):
     pass
 
 
@@ -175,18 +201,14 @@ try:
 
         def get_details(self, trigger):
             details = []
-            try:
-                addrs_a = ", ".join(trigger._positive_a.addresses)
-                if addrs_a:
-                    details.append({"label": "Condition A", "value": addrs_a})
-            except (AttributeError, TypeError):
-                pass
-            try:
-                addrs_b = ", ".join(trigger._positive_b.addresses)
-                if addrs_b:
-                    details.append({"label": "Condition B", "value": addrs_b})
-            except (AttributeError, TypeError):
-                pass
+            details.extend(
+                {"label": "Condition A", "value": d["value"]}
+                for d in _protocol_trigger_addresses(trigger._positive_a)
+            )
+            details.extend(
+                {"label": "Condition B", "value": d["value"]}
+                for d in _protocol_trigger_addresses(trigger._positive_b)
+            )
             return details
 
 except ImportError:

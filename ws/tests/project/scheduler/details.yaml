@@ -1,0 +1,129 @@
+# The schedules of scheduler_triggers/details.yaml.
+
+- !schedule
+  trigger: "sunhit south windows"
+  for performers: "lights"
+
+- !schedule
+  trigger: "sunleft south windows"
+  for performers: "lights"
+
+- !schedule
+  trigger: "civil twilight sunrise"
+  for performers: "lights"
+
+- !schedule
+  trigger: "civil twilight sunset"
+  for performers: "lights"
+
+- !schedule
+  trigger: "astronomical twilight sunrise"
+  for performers: "lights"
+
+- !schedule
+  trigger: "astronomical twilight sunset"
+  for performers: "lights"
+
+- !schedule
+  trigger: "morning alarm"
+  for performers: "lights"
+
+- !schedule
+  trigger: "temperature check"
+  for performers: "lights"
+
+- !schedule
+  trigger: "circadian rhythm"
+  for performers: "lights"
+
+- !schedule
+  trigger: "entering on"
+  for performers: "lights"
+
+- !schedule
+  trigger: "exiting on"
+  for performers: "lights"
+
+- !schedule
+  trigger: "auto off after 30 min"
+  for performers: "lights"
+
+- !schedule
+  trigger: "confirm off after 5 min"
+  for performers: "lights"
+
+- !schedule
+  trigger: "auto off after state duration"
+  for performers: "lights"
+
+- !schedule
+  trigger: "disable forced off on entry"
+  for performers: "lights"
+
+- !schedule
+  trigger: "re-enable forced off after grace"
+  for performers: "lights"
+
+- !schedule
+  trigger: "condition"
+  for performers: "lights"
+
+- !schedule
+  trigger: "reacts to sensor"
+  for performers: "lights"
+
+- !schedule
+  trigger: "delayed condition"
+  for performers: "lights"
+
+- !schedule
+  trigger: "delayed off"
+  for performers: "lights"
+
+- !schedule
+  trigger: "off unless switched on again"
+  for performers: "lights"
+
+- !schedule
+  trigger: "cycle mode"
+  for performers: "lights"
+
+- !schedule
+  trigger: "temp high"
+  for performers: "lights"
+
+- !schedule
+  trigger: "temp low"
+  for performers: "lights"
+
+- !schedule
+  trigger: "temp comfortable"
+  for performers: "lights"
+
+- !schedule
+  trigger: "and condition"
+  for performers: "lights"
+
+- !schedule
+  trigger: "timed off"
+  for performers: "lights"
+
+- !schedule
+  trigger: "will rain tomorrow"
+  for performers: "lights"
+
+- !schedule
+  trigger: "will not rain tomorrow"
+  for performers: "lights"
+
+- !schedule
+  trigger: "sunrise"
+  for performers: "lights"
+
+- !schedule
+  trigger: "sunset"
+  for performers: "lights"
+
+- !schedule
+  trigger: "close the curtain later"
+  for performers: "lights"

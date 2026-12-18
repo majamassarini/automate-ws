@@ -108,10 +108,7 @@ class Handler(Parent):
         _trigger=None so _is_time_plausible always passes them through.
         """
         performers = self.get_performers(appliance)
-        _, all_group = self.get_group_of_performers(appliance)
-        reactive, scheduled = self.get_scheduler_triggers(
-            all_group, performers
-        )
+        reactive, scheduled = self.get_scheduler_triggers(appliance)
         causal_map: dict = {}
         for entry in reactive + scheduled:
             for ev_str in entry["events"]:
@@ -119,7 +116,7 @@ class Handler(Parent):
 
         # Fallback: performer protocol triggers for uncovered events
         seen_fallback: set = set()
-        for performer in all_group:
+        for performer in performers:
             for pt in performer.triggers:
                 for event in pt.events:
                     ev_str = _event_str(event)

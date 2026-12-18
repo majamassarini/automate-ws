@@ -1,10 +1,9 @@
 import aiohttp_jinja2
 from ws.i18n import get_locale, make_translator
-import home.scheduler.trigger.protocol
 import home.scheduler.trigger.protocol.delay
-import home.scheduler.trigger.protocol.multi
-import home.scheduler.trigger.state
 import home.scheduler.trigger.state.delay
+from home.configuration import wiring
+from home.configuration.resource import Schedule
 
 from ws.handler.appliance import Handler as Parent
 from ws.handler.event import registry as event_registry
@@ -24,28 +23,25 @@ def _event_display(event):
     return f"{type_str} ({value})" if value else type_str
 
 
-def _protocol_trigger_performer_details(trigger, inner_trigger_to_performer):
-    """Return performer-name detail entries for protocol triggers.
+# The fields naming the performers whose protocol triggers start, reset or
+# cancel a schedule, with the label the page shows them with.
+NAMING_FIELDS = (
+    ("when triggered performers", "Triggered by performer"),
+    ("when A is triggered by performer", "Triggered by (A+)"),
+    ("and A is not reset by performer", "Reset by (A-)"),
+    ("and B is triggered by performer", "Triggered by (B+)"),
+    ("and B is not reset by performer", "Reset by (B-)"),
+    ("unless before triggered performers", "Cancelled by performer"),
+)
 
-    Multi triggers expose four inner triggers (_positive_a, _negative_a,
-    _positive_b, _negative_b); all others use a single _protocol_trigger.
-    """
-    details = []
-    if isinstance(trigger, home.scheduler.trigger.protocol.multi.Trigger):
-        for pt, label in [
-            (trigger._positive_a, "Triggered by (A+)"),
-            (trigger._negative_a, "Reset by (A-)"),
-            (trigger._positive_b, "Triggered by (B+)"),
-            (trigger._negative_b, "Reset by (B-)"),
-        ]:
-            name = inner_trigger_to_performer.get(id(pt))
-            if name:
-                details.append({"label": label, "value": name})
-    elif isinstance(trigger, home.scheduler.trigger.protocol.Trigger):
-        name = inner_trigger_to_performer.get(id(trigger._protocol_trigger))
-        if name:
-            details.append({"label": "Triggered by performer", "value": name})
-    return details
+
+def _naming_details(schedule):
+    """The performers (or groups) the schedule names, as detail entries."""
+    return [
+        {"label": label, "value": schedule.fields[field]}
+        for field, label in NAMING_FIELDS
+        if schedule.fields.get(field)
+    ]
 
 
 def _trigger_events(trigger):
@@ -79,91 +75,126 @@ class Handler(Parent):
 
     ENCODING = "utf-8"
 
+    def _around(self, appliance):
+        """What the configuration wires to the appliance, or None when the
+        configuration has no such appliance."""
+        try:
+            return wiring.Around.of(
+                self._home_resources.configuration, appliance.name
+            )
+        except KeyError:
+            return None
+
+    def _built(self, performers):
+        """The brain's performers for the configuration's ones."""
+        found = []
+        for performer in performers:
+            built = self._home_resources.brain_performer(performer.name)
+            if built is not None:
+                found.append(built)
+        return found
+
     def get_performers(self, appliance):
-        performers = list()
-        for performer in self._home_resources.brain_performers:
-            if performer.appliance.name == appliance.name:
-                performers.append(performer)
-        return performers
+        around = self._around(appliance)
+        if around is None:
+            return []
+        return self._built(around.performers)
 
     def get_group_of_performers(self, appliance):
-        groups = {}
-        all_group_performers = set()
-        for (
-            key,
-            value,
-        ) in self._home_resources.brain_group_of_performers.items():
-            for performer in value:
-                if performer.appliance.name == appliance.name:
-                    groups[key] = list(value)
-                    all_group_performers.update(value)
-                    break
+        """The groups the appliance's performers join, by name, with all
+        their performers; and every performer of those groups."""
+        around = self._around(appliance)
+        if around is None:
+            return {}, set()
+        configuration = self._home_resources.configuration
+        groups = {
+            group.name: self._built(
+                wiring.performers_named(configuration, group.name)
+            )
+            for group in around.groups
+        }
+        all_group_performers = {p for ps in groups.values() for p in ps}
         return groups, all_group_performers
 
     @staticmethod
-    def _is_reactive_trigger(trigger, direct_performer_inner_triggers):
-        if isinstance(trigger, home.scheduler.trigger.state.Trigger):
-            return True
-        if isinstance(trigger, home.scheduler.trigger.protocol.Trigger):
-            if (
-                id(trigger._protocol_trigger)
-                in direct_performer_inner_triggers
-            ):
-                return True
-        return False
+    def _reacts(schedule, around):
+        """Whether the schedule reacts to the appliance: to its state, or
+        to its performers' protocol triggers."""
+        return schedule.type.startswith("state.") or schedule.name in {
+            s.name for s in around.started
+        }
 
-    def get_scheduler_triggers(self, group_of_performers, direct_performers):
+    @staticmethod
+    def _sending(around):
+        """The schedules sending to the appliance, in the configuration's
+        order, each with the names of the appliance's performers it
+        reaches: at once, or later (a protocol.timer's "to performers")."""
+        configuration = around.configuration
+        own = [p.name for p in around.performers]
+        reached = {}
+        for schedule in around.schedules:
+            reached[schedule.name] = {
+                p.name
+                for _, p in wiring.reached_by(configuration, schedule)
+                if p.name in own
+            }
+        for sending in around.sendings():
+            if not isinstance(sending.by, Schedule):
+                continue
+            reached.setdefault(sending.by.name, set()).update(
+                p.name
+                for p in wiring.performers_named(
+                    configuration, sending.through
+                )
+                if p.name in own
+            )
+        return [
+            (
+                schedule,
+                [name for name in own if name in reached[schedule.name]],
+            )
+            for schedule in configuration.schedules
+            if schedule.name in reached
+        ]
+
+    def get_scheduler_triggers(self, appliance):
+        """The schedules sending to the appliance, as two lists of entries:
+        those reacting to it (to its state or its performers' protocol
+        triggers), then the others. A schedule built as more than one
+        scheduler trigger (one per protocol trigger) has one entry for each.
+        """
         from ws.handler.scheduler import registry as scheduler_registry
 
-        inner_trigger_to_performer = {
-            id(t): p.name
-            for p in self._home_resources.brain_performers
-            for t in p.triggers
-        }
-        direct_set = set(direct_performers)
-        direct_performer_inner_triggers = {
-            id(t) for p in direct_performers for t in p.triggers
-        }
-        seen = set()
+        around = self._around(appliance)
+        if around is None or not around.performers:
+            return [], []
         reactive = []
         scheduled = []
-        for performers, triggers in self._home_resources.brain_schedule_infos:
-            relevant = set(performers).intersection(direct_set)
-            if relevant:
-                for trigger in triggers:
-                    if id(trigger) in seen:
-                        continue
-                    seen.add(id(trigger))
-                    mod = type(trigger).__module__
-                    kind = ".".join(mod.split(".")[-2:]) if "." in mod else mod
-                    details = []
-                    handler_class = scheduler_registry.mapper.get(
-                        type(trigger)
-                    )
-                    if handler_class:
-                        h = handler_class()
-                        kind = h.get_kind(trigger)
-                        details = h.get_details(trigger)
-                    triggered_by = _protocol_trigger_performer_details(
-                        trigger, inner_trigger_to_performer
-                    )
-                    details = triggered_by + details
-                    evts = _trigger_events(trigger)
-                    entry = {
-                        "name": trigger.name,
-                        "kind": kind,
-                        "performers": [str(p) for p in relevant],
-                        "events": [_event_str(e) for e in evts],
-                        "event_displays": [_event_display(e) for e in evts],
-                        "details": details,
-                        "_trigger": trigger,
-                    }
-                    if self._is_reactive_trigger(
-                        trigger, direct_performer_inner_triggers
-                    ):
-                        reactive.append(entry)
-                    else:
-                        scheduled.append(entry)
+        for schedule, performers in self._sending(around):
+            for trigger in self._home_resources.brain_scheduler_triggers_named(
+                schedule.name
+            ):
+                kind = schedule.type
+                details = []
+                handler_class = scheduler_registry.mapper.get(type(trigger))
+                if handler_class:
+                    h = handler_class()
+                    kind = h.get_kind(trigger)
+                    details = h.get_details(trigger)
+                evts = _trigger_events(trigger)
+                entry = {
+                    "name": schedule.name,
+                    "kind": kind,
+                    "performers": performers,
+                    "events": [_event_str(e) for e in evts],
+                    "event_displays": [_event_display(e) for e in evts],
+                    "details": _naming_details(schedule) + details,
+                    "_trigger": trigger,
+                }
+                if self._reacts(schedule, around):
+                    reactive.append(entry)
+                else:
+                    scheduled.append(entry)
         return reactive, scheduled
 
     def get_event_beans_with_str(self, appliance):
@@ -219,9 +250,9 @@ class Handler(Parent):
 
     async def _get_response_data(self, request, appliance):
         performers = self.get_performers(appliance)
-        groups, all_group_performers = self.get_group_of_performers(appliance)
+        groups, _ = self.get_group_of_performers(appliance)
         reactive_triggers, scheduled_triggers = self.get_scheduler_triggers(
-            all_group_performers, performers
+            appliance
         )
         await self._home_resources.redis_gateway.update(appliance)
         translator = make_translator(get_locale(request))

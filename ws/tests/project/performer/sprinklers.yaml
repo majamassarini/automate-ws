@@ -35,7 +35,7 @@
         - !home.appliance.sprinkler.event.forced.Event.Off
 
 - !Performer
-  name: "sprinkler for grass command"
+  name: "sprinkler for flowers command"
   for appliance: "sprinkler for flowers"
   commands:
     - !knx_plugin.command.dpt_switch.OnOff { addresses: [ 0xBBBB ] }
