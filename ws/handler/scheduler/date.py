@@ -2,10 +2,11 @@ from ws.handler.scheduler.handler import Handler as Parent
 
 
 try:
+    import home.scheduler.trigger.date
     import home.scheduler.trigger.date.resettable
 
-    class ResettableHandler(Parent):
-        KLASS = home.scheduler.trigger.date.resettable.Trigger
+    class DateHandler(Parent):
+        KLASS = home.scheduler.trigger.date.Trigger
         KIND = "Date"
 
         def get_details(self, trigger):
@@ -16,6 +17,13 @@ try:
                 )
             except AttributeError:
                 pass
+            return details
+
+    class ResettableHandler(DateHandler):
+        KLASS = home.scheduler.trigger.date.resettable.Trigger
+
+        def get_details(self, trigger):
+            details = super().get_details(trigger)
             try:
                 details.append(
                     {"label": "Enabled", "value": str(trigger.is_enabled)}

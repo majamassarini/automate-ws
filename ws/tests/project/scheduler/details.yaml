@@ -37,6 +37,10 @@
   for performers: "lights"
 
 - !schedule
+  trigger: "scheduled event"
+  for performers: "lights"
+
+- !schedule
   trigger: "entering on"
   for performers: "lights"
 

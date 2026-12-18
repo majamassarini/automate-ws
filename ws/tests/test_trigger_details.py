@@ -264,9 +264,23 @@ class TestCircadian(_Base):
         self._assert_label_present("circadian rhythm", "Interval")
 
 
-class TestDate(unittest.TestCase):
-    # The date triggers can't be built from a configuration (their builders
-    # don't pass a name or events), so this one is built by hand.
+class TestDate(_Base):
+    _NAME = "scheduled event"
+
+    def test_kind(self):
+        self._assert_kind(self._NAME, "Date")
+
+    def test_run_date(self):
+        # in the local timezone, whose offset follows
+        self.assertTrue(
+            self._detail(self._NAME, "Run date").startswith(
+                "2099-01-01 07:30:00"
+            )
+        )
+
+
+class TestResettableDate(unittest.TestCase):
+    # The timer a delay trigger arms: it is never in a configuration.
     def setUp(self):
         from ws.handler.scheduler import registry
 
