@@ -1,0 +1,28 @@
+---
+- kind: appliance
+  name: "presence socket"
+  type: socket.presence
+  collection: Sockets
+  events_disabled:
+    - !home.event.presence.Event.On
+
+- kind: performer
+  name: "presence socket triggers"
+  for appliance: "presence socket"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0xEE, ]
+      events:
+        - !home.appliance.socket.event.forced.Event.On
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0xEE, ]
+      events:
+        - !home.appliance.socket.event.forced.Event.Off
+
+- kind: performer
+  name: "presence socket commands"
+  for appliance: "presence socket"
+  commands:
+    - !knx_plugin.command.dpt_switch.OnOff {addresses: [0xEE,]}
+  triggers: []

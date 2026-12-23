@@ -1,0 +1,37 @@
+---
+- kind: appliance
+  name: "dimmerable light"
+  type: light.indoor.dimmerable
+  collection: Lights
+  events: [ ]
+
+- kind: performer
+  name: "dimmerable light triggers"
+  for appliance: "dimmerable light"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0x0DDD, 0x0DD1, ]
+      events:
+        - !home.appliance.light.indoor.dimmerable.event.forced.Event.CircadianRhythm
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0x0DD2, ]
+      events:
+        - !home.appliance.light.indoor.dimmerable.event.forced.Event.LuxBalance
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0x0DDD, 0x0DD1, 0x0DD2, ]
+      events:
+        - !home.appliance.light.indoor.dimmerable.event.forced.Event.Off
+    - !knx_plugin.trigger.dpt_brightness.Always # let user control brightness
+      addresses: [ 0x0DD3, ]
+      events:
+        - !home.appliance.light.indoor.dimmerable.event.forced.Event.On
+
+- kind: performer
+  name: "dimmerable light commands"
+  for appliance: "dimmerable light"
+  in groups: [lights]
+  commands:
+    - !knx_plugin.command.dpt_switch.OnOff { addresses: [ 0x0DD1, ] }
+    - !knx_plugin.command.dpt_brightness.Brightness { addresses: [ 0x0DD3, ] }
+  triggers: [ ]

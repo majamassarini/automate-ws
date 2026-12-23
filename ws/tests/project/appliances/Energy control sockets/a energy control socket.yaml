@@ -1,0 +1,38 @@
+---
+- kind: appliance
+  name: "a energy control socket"
+  type: socket.energy_guard
+  collection: Energy control sockets
+  events:
+    - !home.event.enable.Event.On
+
+- kind: performer
+  name: "energy control socket command (inverted)"
+  for appliance: "a energy control socket"
+  commands:
+    - !knx_plugin.command.dpt_switch.OffOn { addresses: [ 0x0EEE, ] }
+  triggers: [ ]
+
+- kind: performer
+  name: "enable from a energy control socket trigger"
+  for appliance: "a energy control socket"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0x0EEE, ]
+      events:
+        - !home.event.enable.Event.On
+
+- kind: performer
+  name: "energy control socket triggers"
+  for appliance: "a energy control socket"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0x0EEE, ]
+      events:
+        - !home.appliance.socket.event.forced.Event.On
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0x0EEE, ]
+      events:
+        - !home.appliance.socket.event.forced.Event.Off

@@ -1,0 +1,18 @@
+---
+- kind: schedule
+  name: "sunrise"
+  type: sun.sunrise
+  for groups: [curtains, lights]
+  notify more events: []
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+
+- kind: schedule
+  name: "sunset"
+  type: sun.sunset
+  for groups: [curtains, lights]
+  notify more events: []
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280

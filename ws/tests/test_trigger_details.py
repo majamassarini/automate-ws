@@ -5,7 +5,7 @@ and every ``detail`` entry that the corresponding handler produces.
 
 The test configuration (``ws/tests/project``) schedules one scheduler
 trigger of every type for the "lights" group, whose performers include the
-"zone light"'s (``scheduler_triggers/details.yaml``).
+"zone light"'s (``shared/details.yaml``).
 """
 
 import datetime

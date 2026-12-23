@@ -1,0 +1,7 @@
+---
+- kind: appliance
+  name: "hue light in show"
+  type: light.indoor.hue
+  collection: Lights
+  events:
+    - !home.appliance.light.indoor.dimmerable.event.forced.Event.Show

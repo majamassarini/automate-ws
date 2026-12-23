@@ -1,0 +1,55 @@
+---
+- kind: appliance
+  name: "a sound player"
+  type: sound.player
+  collection: Sound Players
+  events:
+    - !sound.player.event.playlist.Event { value: "Common" }
+    - !sound.player.event.fade_in.volume.Event { value: 1 }
+    - !sound.player.event.fade_out.volume.Event { value: 20 }
+    - !sound.player.event.fade_in.playlist.Event { value: "Fade In" }
+    - !sound.player.event.fade_out.playlist.Event { value: "Fade Out" }
+
+- kind: performer
+  name: "a sound player triggers"
+  for appliance: "a sound player"
+  commands: [ ]
+  triggers:
+    - !soco_plugin.trigger.play.Trigger
+      addresses: [ "sonos name" ]
+      events:
+        - !home.appliance.sound.player.event.forced.Event.On
+    - !soco_plugin.trigger.stop.Trigger
+      addresses: [ "sonos name" ]
+      events:
+        - !home.appliance.sound.player.event.forced.Event.Off
+    - !soco_plugin.trigger.pause.Trigger
+      addresses: [ "sonos name" ]
+      events:
+        - !home.appliance.sound.player.event.forced.Event.Off
+    - !soco_plugin.trigger.volume.Trigger { addresses: [ "Bagno" ] }
+
+- kind: performer
+  name: "a sound player commands"
+  for appliance: "a sound player"
+  commands:
+    - !soco_plugin.command.pause.Command { addresses: [ "sonos name" ] }
+    - !soco_plugin.command.playlist.Command { addresses: [ "sonos name" ] }
+    - !soco_plugin.command.volume.absolute.Command { addresses: [ "sonos name" ] }
+    - !soco_plugin.command.mode.Command { addresses: [ "sonos name" ], fields: { "mode": "SHUFFLE" } }
+    - !soco_plugin.command.play.Command { addresses: [ "sonos name" ] }
+  triggers: [ ]
+
+- kind: performer
+  name: "next user button for a sound player"
+  for appliance: "a sound player"
+  triggers:
+    - !knx_plugin.trigger.dpt_updown.Up { addresses: [ 0x0C0A ] }
+  commands: [ ]
+
+- kind: performer
+  name: "previous user button for a sound player"
+  for appliance: "a sound player"
+  triggers:
+    - !knx_plugin.trigger.dpt_updown.Down { addresses: [ 0x0C0A ] }
+  commands: []

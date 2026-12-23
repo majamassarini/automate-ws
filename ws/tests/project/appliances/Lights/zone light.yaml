@@ -1,0 +1,28 @@
+---
+- kind: appliance
+  name: "zone light"
+  type: light.zone
+  collection: Lights
+  events: [ ]
+
+- kind: performer
+  name: "zone light triggers"
+  for appliance: "zone light"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0xABCD, 0xABCE ]
+      events:
+        - !home.appliance.light.event.forced.Event.On
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0xABCD, 0xABCE ]
+      events:
+        - !home.appliance.light.event.forced.Event.Off
+
+- kind: performer
+  name: "zone light commands"
+  for appliance: "zone light"
+  in groups: [lights]
+  commands:
+    - !knx_plugin.command.dpt_switch.OnOff {addresses: [0xABCD,]}
+  triggers: []

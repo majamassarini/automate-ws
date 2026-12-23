@@ -1,0 +1,28 @@
+---
+- kind: appliance
+  name: "presence light"
+  type: light.presence
+  collection: Lights
+  events: [ ]
+
+- kind: performer
+  name: "presence light triggers"
+  for appliance: "presence light"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0xBBCD, 0xBBCE ]
+      events:
+        - !home.appliance.light.event.forced.Event.On
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0xBBCD, 0xBBCE ]
+      events:
+        - !home.appliance.light.event.forced.Event.Off
+
+- kind: performer
+  name: "presence light commands"
+  for appliance: "presence light"
+  in groups: [lights]
+  commands:
+    - !knx_plugin.command.dpt_switch.OnOff {addresses: [0xBBCD,]}
+  triggers: []

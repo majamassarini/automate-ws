@@ -1,0 +1,35 @@
+---
+- kind: appliance
+  name: "another zone alarm"
+  type: sensor.alarm
+  collection: Alarms
+  events: [ ]
+
+- kind: performer
+  name: "another zone alarm triggers (triggered)"
+  for appliance: "another zone alarm"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0xBBAA, ]
+      events:
+        - !home.event.alarm.triggered.Event.On
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0xBBAA, ]
+      events:
+        - !home.event.alarm.triggered.Event.Off
+          -
+
+- kind: performer
+  name: "another zone alarm triggers (alarmed)"
+  for appliance: "another zone alarm"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0xBAAA, ]
+      events:
+        - !home.event.alarm.armed.Event.On
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0xBAAA, ]
+      events:
+        - !home.event.alarm.armed.Event.Off

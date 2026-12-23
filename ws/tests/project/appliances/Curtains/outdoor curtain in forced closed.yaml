@@ -1,0 +1,7 @@
+---
+- kind: appliance
+  name: "outdoor curtain in forced closed"
+  type: curtain.outdoor
+  collection: Curtains
+  events:
+    - !home.appliance.curtain.event.forced.Event.Closed

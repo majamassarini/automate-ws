@@ -1,0 +1,12 @@
+---
+- kind: appliance
+  name: "a sound player in forced on"
+  type: sound.player
+  collection: Sound Players
+  events:
+    - !home.appliance.sound.player.event.forced.Event.On
+    - !sound.player.event.playlist.Event { value: "Common" }
+    - !sound.player.event.fade_in.volume.Event { value: 1 }
+    - !sound.player.event.fade_out.volume.Event { value: 20 }
+    - !sound.player.event.fade_in.playlist.Event { value: "Fade In" }
+    - !sound.player.event.fade_out.playlist.Event { value: "Fade Out" }

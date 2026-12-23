@@ -1,0 +1,28 @@
+---
+- kind: appliance
+  name: "simple light"
+  type: light
+  collection: Lights
+  events: [ ]
+
+- kind: performer
+  name: "simple light triggers"
+  for appliance: "simple light"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0xAACD, 0xAACE ]
+      events:
+        - !home.appliance.light.event.forced.Event.On
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0xAACD, 0xAACE ]
+      events:
+        - !home.appliance.light.event.forced.Event.Off
+
+- kind: performer
+  name: "simple light commands"
+  for appliance: "simple light"
+  in groups: [lights]
+  commands:
+    - !knx_plugin.command.dpt_switch.OnOff {addresses: [0xAACD,]}
+  triggers: []

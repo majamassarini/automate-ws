@@ -1,0 +1,18 @@
+---
+- kind: appliance
+  name: "a power sensor"
+  type: sensor.powermeter
+  collection: Sensors
+  events: [ ]
+
+- kind: performer
+  name: "power sensor triggers"
+  for appliance: "a power sensor"
+  commands: []
+  triggers:
+  - !knx_plugin.trigger.dpt_value_power.Always {addresses: [0x210F,]}
+  - !knx_plugin.trigger.dpt_value_power.consumption.No {addresses: [0x210F,]}
+  - !knx_plugin.trigger.dpt_value_power.consumption.Low {addresses: [0x210F,]}
+  - !knx_plugin.trigger.dpt_value_power.consumption.High {addresses: [0x210F,]}
+  - !knx_plugin.trigger.dpt_value_power.consumption.Overhead {addresses: [0x210F,]}
+  - !knx_plugin.trigger.dpt_value_power.production.No {addresses: [0x210F,]}

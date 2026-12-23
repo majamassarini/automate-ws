@@ -1,0 +1,27 @@
+---
+- kind: appliance
+  name: "christmas socket"
+  type: socket.presence.christmas
+  collection: Sockets
+  events: [ ]
+
+- kind: performer
+  name: "christmas socket triggers"
+  for appliance: "christmas socket"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0xFF, ]
+      events:
+        - !home.appliance.socket.event.forced.Event.On
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0xFF, ]
+      events:
+        - !home.appliance.socket.event.forced.Event.Off
+
+- kind: performer
+  name: "christmas socket commands"
+  for appliance: "christmas socket"
+  commands:
+    - !knx_plugin.command.dpt_switch.OnOff {addresses: [0xFF,]}
+  triggers: []

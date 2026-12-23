@@ -1,0 +1,26 @@
+---
+- kind: appliance
+  name: "a motion sensor"
+  type: sensor.motion
+  collection: Sensors
+  events: [ ]
+
+- kind: performer
+  name: "motion detected trigger"
+  for appliance: "a motion sensor"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0xA11, ]
+      events:
+        - !home.event.motion.Event.Spotted
+
+- kind: performer
+  name: "no motion trigger"
+  for appliance: "a motion sensor"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0xA11, ]
+      events:
+        - !home.event.motion.Event.Missed

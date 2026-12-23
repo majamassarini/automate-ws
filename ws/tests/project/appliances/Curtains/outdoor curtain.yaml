@@ -1,0 +1,28 @@
+---
+- kind: appliance
+  name: "outdoor curtain"
+  type: curtain.outdoor
+  collection: Curtains
+  events: [ ]
+
+- kind: performer
+  name: "outdoor curtain triggers"
+  for appliance: "outdoor curtain"
+  commands: []
+  triggers:
+    - !knx_plugin.trigger.dpt_updown.Up
+      addresses: [0xB,]
+      events:
+        - !home.appliance.curtain.event.forced.Event.Opened
+    - !knx_plugin.trigger.dpt_updown.Down
+      addresses: [0xB,]
+      events:
+        - !home.appliance.curtain.event.forced.Event.Closed
+
+- kind: performer
+  name: "outdoor curtain commands"
+  for appliance: "outdoor curtain"
+  in groups: [curtains]
+  commands:
+  - !knx_plugin.command.dpt_updown.UpDown {addresses: [0xB,]}
+  triggers: []

@@ -78,13 +78,13 @@ class TestGetGroupOfPerformers(unittest.TestCase):
     def test_lights_group_has_five_performers(self):
         self.assertEqual(
             [
-                "zone light commands",
-                "simple light commands",
-                "presence light commands",
-                "hue light lifx commands",
                 "dimmerable light commands",
+                "hue light lifx commands",
+                "presence light commands",
+                "simple light commands",
+                "zone light commands",
             ],
-            [p.name for p in self._groups["lights"]],
+            sorted(p.name for p in self._groups["lights"]),
         )
 
     def test_all_group_performers_contains_full_lights_group(self):
