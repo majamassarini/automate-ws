@@ -1,0 +1,26 @@
+---
+- kind: appliance
+  name: "rainmeter"
+  type: sensor.rainmeter
+  collection: Weather sensors
+  events: [ ]
+
+- kind: performer
+  name: "is raining trigger"
+  for appliance: "rainmeter"
+  commands: []
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0x0A01, ]
+      events:
+        - !home.event.rain.Event.Gentle
+
+- kind: performer
+  name: "is not raining trigger"
+  for appliance: "rainmeter"
+  commands: []
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0x0A01, ]
+      events:
+        - !home.event.rain.Event.No

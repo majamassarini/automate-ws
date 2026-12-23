@@ -1,0 +1,7 @@
+---
+- kind: appliance
+  name: "dimmerable light in lux balance "
+  type: light.indoor.dimmerable
+  collection: Lights
+  events:
+    - !home.appliance.light.indoor.dimmerable.event.forced.Event.LuxBalance

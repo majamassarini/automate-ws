@@ -2,7 +2,7 @@
 """Field test server for automate-ws.
 
 Starts a real aiohttp server using fixture appliance data from
-ws/tests/project/appliances.yaml, with cookie-based sessions so no
+the appliances in ws/tests/project, with cookie-based sessions so no
 external Redis is needed.
 
 Run from the repo root:

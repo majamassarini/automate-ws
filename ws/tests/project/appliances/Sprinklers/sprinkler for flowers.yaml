@@ -1,0 +1,30 @@
+---
+- kind: appliance
+  name: "sprinkler for flowers"
+  type: sprinkler
+  collection: Sprinklers
+  events:
+    - !sprinkler.event.duration.Event {value: 1800}
+    - !sprinkler.event.partially_on.duration.Event {value: 900}
+
+- kind: performer
+  name: "sprinkler for flowers trigger"
+  for appliance: "sprinkler for flowers"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0xBBBB ]
+      events:
+        - !home.appliance.sprinkler.event.forced.Event.On
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0xBBBB ]
+      events:
+        - !home.appliance.sprinkler.event.forced.Event.Off
+
+- kind: performer
+  name: "sprinkler for flowers command"
+  for appliance: "sprinkler for flowers"
+  in groups: [sprinklers]
+  commands:
+    - !knx_plugin.command.dpt_switch.OnOff { addresses: [ 0xBBBB ] }
+  triggers: [ ]

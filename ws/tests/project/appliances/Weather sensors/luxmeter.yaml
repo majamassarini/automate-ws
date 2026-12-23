@@ -1,0 +1,13 @@
+---
+- kind: appliance
+  name: "luxmeter"
+  type: sensor.luxmeter
+  collection: Weather sensors
+  events: [ ]
+
+- kind: performer
+  name: "sun brightness trigger"
+  for appliance: "luxmeter"
+  commands: []
+  triggers:
+    - !knx_plugin.trigger.dpt_value_lux.Always {addresses: [0x0A04]}

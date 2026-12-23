@@ -1,0 +1,24 @@
+---
+- kind: appliance
+  name: "anemometer"
+  type: sensor.anemometer
+  collection: Weather sensors
+  events: [ ]
+
+- kind: performer
+  name: "wind trigger (any value)"
+  for appliance: "anemometer"
+  commands: []
+  triggers:
+    - !home_assistant_plugin.service.sensor.float.trigger.Always {entity_id: "sensor.wind_sensor"}
+
+- kind: performer
+  name: "strong wind trigger"
+  for appliance: "anemometer"
+  commands: []
+  triggers:
+    - !home_assistant_plugin.service.sensor.float.trigger.GreaterThan
+      entity_id: "sensor.wind_sensor"
+      events:
+        - !home.event.wind.Event.Strong
+      value: 3.0

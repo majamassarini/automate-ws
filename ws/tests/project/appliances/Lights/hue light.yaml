@@ -1,0 +1,51 @@
+---
+- kind: appliance
+  name: "hue light"
+  type: light.indoor.hue
+  collection: Lights
+  events: [ ]
+
+- kind: performer
+  name: "hue light trigger"
+  for appliance: "hue light"
+  commands: []
+  triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [ 0x0EEE, ]
+      events:
+        - !home.appliance.light.indoor.dimmerable.event.forced.Event.CircadianRhythm
+    - !knx_plugin.trigger.dpt_switch.Off
+      addresses: [ 0x0EEE, ]
+      events:
+        - !home.appliance.light.indoor.dimmerable.event.forced.Event.Not
+
+- kind: performer
+  name: "hue light lifx commands"
+  for appliance: "hue light"
+  in groups: [lights]
+  commands:
+    - !lifx_plugin.command.SetColor {addresses: [["172.31.10.245", 56700]]}
+    - !lifx_plugin.command.SetWaveform {addresses: [["172.31.10.245", 56700]]}
+  triggers: []
+
+- kind: performer
+  name: "hue light color command"
+  for appliance: "hue light"
+  commands:
+    - !lifx_plugin.command.SetColor {addresses: [["172.31.10.245", 56700]]}
+  triggers: []
+
+- kind: performer
+  name: "hue light show command"
+  for appliance: "hue light"
+  commands:
+    - !lifx_plugin.command.SetWaveform {addresses: [["172.31.10.245", 56700]]}
+  triggers: []
+
+- kind: performer
+  name: "hue light brightness adjust"
+  for appliance: "hue light"
+  commands:
+    - !lifx_plugin.command.SetColor {addresses: [["172.31.10.245", 56700]]}
+  triggers:
+    - !knx_plugin.trigger.dpt_control_dimming.BrightnessStep {addresses: [0x0C07]}

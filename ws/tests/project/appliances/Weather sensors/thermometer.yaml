@@ -1,0 +1,15 @@
+---
+- kind: appliance
+  name: "thermometer"
+  type: sensor.thermometer
+  collection: Weather sensors
+  events: [ ]
+
+- kind: performer
+  name: "thermometer triggers"
+  for appliance: "thermometer"
+  commands: [ ]
+  triggers:
+    - !knx_plugin.trigger.dpt_value_temp.Always { addresses: [ 0x0A02 ] }
+    - !knx_plugin.trigger.dpt_value_temp.Cold { addresses: [ 0x0A02 ] }
+    - !knx_plugin.trigger.dpt_value_temp.Hot { addresses: [ 0x0A02 ] }

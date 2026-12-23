@@ -1,0 +1,271 @@
+---
+# One scheduler trigger of every type, scheduled for the lights
+# (scheduler/details.yaml): the details page shows each with its kind and
+# details.
+- kind: schedule
+  name: "sunhit south windows"
+  type: sun.sunhit
+  # The schedules of scheduler_triggers/details.yaml.
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.Off ]
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+  position: !Position { bottom_altitude: 10.0, upper_altitude: 90.0, min_azimuth: 10.0, max_azimuth: 160.0 }
+
+- kind: schedule
+  name: "sunleft south windows"
+  type: sun.sunleft
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.Not ]
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+  position: !Position { bottom_altitude: 10.0, upper_altitude: 90.0, min_azimuth: 10.0, max_azimuth: 160.0 }
+
+- kind: schedule
+  name: "civil twilight sunrise"
+  type: sun.twilight.civil.sunrise
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.Off ]
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+
+- kind: schedule
+  name: "civil twilight sunset"
+  type: sun.twilight.civil.sunset
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.On ]
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+
+- kind: schedule
+  name: "astronomical twilight sunrise"
+  type: sun.twilight.astronomical.sunrise
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.Off ]
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+
+- kind: schedule
+  name: "astronomical twilight sunset"
+  type: sun.twilight.astronomical.sunset
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.On ]
+  latitude: 45.2
+  longitude: 13.2
+  elevation: 280
+
+- kind: schedule
+  name: "morning alarm"
+  type: cron
+  for groups: [lights]
+  notify events: [ !home.appliance.light.event.forced.Event.On ]
+  hour: 7
+  minute: 30
+
+- kind: schedule
+  name: "temperature check"
+  type: interval
+  for groups: [lights]
+  notify events: [ !home.appliance.light.event.forced.Event.Not ]
+  minutes: 10
+
+- kind: schedule
+  name: "circadian rhythm"
+  type: circadian_rhythm
+  for groups: [lights]
+  events: [ ]
+  events_in_a_day:
+    - !home.appliance.light.event.forced.Event.On
+    - !home.appliance.light.event.forced.Event.Off
+
+- kind: schedule
+  name: "scheduled event"
+  type: date
+  for groups: [lights]
+  notify events: [ !home.appliance.light.event.forced.Event.On ]
+  run_date: 2099-01-01 07:30:00
+
+- kind: schedule
+  name: "entering on"
+  type: state.entering
+  for groups: [lights]
+  notify events: [ !home.appliance.light.event.forced.Event.On ]
+  when appliance state became: "On"
+
+- kind: schedule
+  name: "exiting on"
+  type: state.exiting
+  for groups: [lights]
+  notify events: [ !home.appliance.light.event.forced.Event.Off ]
+  when appliance state is no more: "On"
+
+- kind: schedule
+  name: "auto off after 30 min"
+  type: state.entering.delay
+  for groups: [lights]
+  notify events: [ !home.appliance.light.event.forced.Event.Off ]
+  when appliance state became: "On"
+  and timeout expires: 1800.0
+
+- kind: schedule
+  name: "confirm off after 5 min"
+  type: state.exiting.delay
+  for groups: [lights]
+  notify events: [ !home.appliance.light.event.forced.Event.Not ]
+  when appliance state is no more: "On"
+  and timeout expires: 300.0
+
+- kind: schedule
+  name: "auto off after state duration"
+  type: state.entering.delay.duration
+  for groups: [lights]
+  notify events: [ !home.appliance.light.event.forced.Event.Off ]
+  when appliance state became (and appliance state duration elapsed): "On"
+
+- kind: schedule
+  name: "disable forced off on entry"
+  type: state.entering.disable_events
+  for groups: [lights]
+  disable events: [ !home.appliance.light.event.forced.Event.Off ]
+  when appliance state became: "On"
+
+- kind: schedule
+  name: "re-enable forced off after grace"
+  type: state.entering.delay.enable_events
+  for groups: [lights]
+  enable events: [ !home.appliance.light.event.forced.Event.Off ]
+  when appliance state became: "On"
+  and timeout expires: 5.0
+
+- kind: schedule
+  name: "condition"
+  type: protocol
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.On ]
+  when triggered performers: "simple light triggers"
+
+- kind: schedule
+  name: "reacts to sensor"
+  type: protocol
+  for groups: [lights]
+  notify more events: [ ]
+  when triggered performers: "zone light triggers"
+
+- kind: schedule
+  name: "delayed condition"
+  type: protocol.delay
+  for groups: [lights]
+  notify more events: [ ]
+  when triggered performers: "presence light triggers"
+  and timeout expires: 30.0
+
+- kind: schedule
+  name: "delayed off"
+  type: protocol.delay.own_events
+  for groups: [lights]
+  notify events: [ !home.appliance.light.event.forced.Event.Off ]
+  when triggered performers: "presence light triggers"
+  and timeout expires: 60.0
+
+- kind: schedule
+  name: "off unless switched on again"
+  type: protocol.delay.cancellable
+  for groups: [lights]
+  notify events: [ !home.appliance.light.event.forced.Event.Off ]
+  when triggered performers: "simple light triggers"
+  unless before triggered performers: "presence light triggers"
+  and timeout expires: 90.0
+
+- kind: schedule
+  name: "cycle mode"
+  type: protocol.enum
+  for groups: [lights]
+  notify more events: [ ]
+  plus selected event: !home.event.user.Event.A
+  or: "next"
+  when triggered performers: "hue light trigger"
+
+- kind: schedule
+  name: "temp high"
+  type: protocol.mean.GreaterThan
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.Off ]
+  when triggered performers: "sun brightness trigger"
+  num of samples: 10
+  hit value: 25.0
+  timeout seconds: 60.0
+
+- kind: schedule
+  name: "temp low"
+  type: protocol.mean.LesserThan
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.On ]
+  when triggered performers: "sun brightness trigger"
+  num of samples: 10
+  hit value: 18.0
+  timeout seconds: 60.0
+
+- kind: schedule
+  name: "temp comfortable"
+  type: protocol.mean.InBetween
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.Not ]
+  when triggered performers: "sun brightness trigger"
+  num of samples: 10
+  min value: 18.0
+  max value: 25.0
+  timeout seconds: 60.0
+
+- kind: schedule
+  name: "and condition"
+  type: protocol.multi
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.On ]
+  when A is triggered by performer: "motion detected trigger"
+  and A is not reset by performer: "no motion trigger"
+  and B is triggered by performer: "is raining trigger"
+  and B is not reset by performer: "is not raining trigger"
+
+- kind: schedule
+  name: "timed off"
+  type: protocol.timer
+  for groups: [lights]
+  notify more events: [ ]
+  when triggered performers: "dimmerable light triggers"
+  wait for seconds: 120
+  and notify new events: [ !home.appliance.light.event.forced.Event.Off ]
+  to performers: "zone light commands"
+
+- kind: schedule
+  name: "will rain tomorrow"
+  type: crawler.osmer_fvg.will_rain.on
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.On ]
+  url: "http://www.osmer.fvg.it/rss.php?ln=&id=7"
+  zone: 4
+  probability: 60
+
+- kind: schedule
+  name: "will not rain tomorrow"
+  type: crawler.osmer_fvg.will_rain.off
+  for groups: [lights]
+  notify more events: [ !home.appliance.light.event.forced.Event.Off ]
+  url: "http://www.osmer.fvg.it/rss.php?ln=&id=7"
+  zone: 4
+  probability: 60
+
+# Its later events reach the outdoor curtain, which no schedule is for.
+- kind: schedule
+  name: "close the curtain later"
+  type: protocol.timer
+  for groups: [lights]
+  notify more events: [ ]
+  when triggered performers: "zone light triggers"
+  wait for seconds: 60
+  and notify new events: [ !home.appliance.curtain.event.forced.Event.Closed ]
+  to performers: "outdoor curtain commands"
