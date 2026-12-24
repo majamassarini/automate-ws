@@ -1,10 +1,13 @@
 import os
 import copy
+import datetime
+import functools
 import pathlib
 import aiohttp_jinja2
 import jinja2
 import logging
 import home
+from home.configuration.published import Published
 import knx_plugin  # noqa: F401 the test configuration's KNX triggers
 import ws
 import ws.authorization
@@ -61,18 +64,41 @@ class RedisGatewayStub:
         return history
 
 
-class Resources(home.builder.listener.Resources):
+#: the test configuration, as resources
+PROJECT = pathlib.Path(__file__).resolve().parent / "project"
+
+
+@functools.lru_cache(maxsize=None)
+def published():
+    """The test configuration as the brain publishes it in Redis, made
+    once: exploring the appliance types' contracts takes a while."""
+    configuration = home.configuration.load(PROJECT)
+    record = Published.of(
+        configuration,
+        PROJECT,
+        "brain",
+        datetime.datetime(2026, 12, 24, 8, tzinfo=datetime.timezone.utc),
+    )
+    return Published.from_json(record.to_json())
+
+
+class Resources(home.builder.listener.BrainResources):
+    """The web server's resources, built from the test configuration as
+    the brain publishes it, with a Redis gateway that needs no Redis."""
+
     def __init__(
         self, redis_host, redis_port, my_node_name, other_nodes_names
     ):
-        from ws.tests import testcase  # noqa
-
-        yaml_dir = os.path.join(
-            pathlib.Path(testcase.__file__).resolve().parent, "project"
-        )
         super(Resources, self).__init__(
-            yaml_dir, redis_host, redis_port, my_node_name, other_nodes_names
+            PROJECT,
+            redis_host or "localhost",
+            redis_port or 6379,
+            my_node_name,
+            other_nodes_names,
+            "brain",
         )
+        self._published = published()
+        self._myhome, self._brain_home = self._homes(self._published)
         self._redis_gateway = RedisGatewayStub()
         self.logger = logging.getLogger(__name__)
         self.logger.setLevel(logging.DEBUG)

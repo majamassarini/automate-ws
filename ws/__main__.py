@@ -3,6 +3,7 @@
 import json
 import logging.config
 import os
+import pathlib
 import sys
 import time
 from urllib.parse import quote
@@ -32,12 +33,26 @@ async def handler(request: web.Request) -> web.Response:
     return web.Response(text=text)
 
 
-class Resources(home.builder.listener.Resources):
+class Resources(home.builder.listener.BrainResources):
+    """The brain's configuration, as it publishes it in Redis, and the
+    open pages' websockets."""
+
     def __init__(
-        self, yaml_dir, redis_host, redis_port, my_node_name, other_nodes_names
+        self,
+        secrets,
+        redis_host,
+        redis_port,
+        my_node_name,
+        other_nodes_names,
+        brain_node,
     ):
         super(Resources, self).__init__(
-            yaml_dir, redis_host, redis_port, my_node_name, other_nodes_names
+            secrets,
+            redis_host,
+            redis_port,
+            my_node_name,
+            other_nodes_names,
+            brain_node,
         )
         self.websockets = []
 
@@ -137,22 +152,34 @@ if __name__ == "__main__":
         setup_security(app, policy, brain_policy)
         app["credentials"] = brain_policy.credentials
 
+        # The configuration comes from the brain, through Redis; only the
+        # secrets are read here, from project_dir/secrets.yaml.
         resources = Resources(
-            options.project_dir,
+            pathlib.Path(options.project_dir),
             options.redis_host,
             options.redis_port,
             options.webserver_node_name,
             options.webserver_other_nodes_names,
+            options.my_node_name,
         )
         websocket_handler = ws.handler.websocket.Handler(resources)
         on_redis_msg = ws.OnRedisMsg(websocket_handler, resources)
-        await resources.redis_gateway.connect()
-        resources.redis_gateway.create_tasks(
-            asyncio.get_running_loop(),
-            on_redis_msg.on_appliance_updated,
-            on_redis_msg.on_performer_updated,
-        )
+
+        async def on_loaded(loaded: Resources) -> None:
+            loaded.redis_gateway.create_tasks(
+                asyncio.get_running_loop(),
+                on_redis_msg.on_appliance_updated,
+                on_redis_msg.on_performer_updated,
+            )
+            await websocket_handler.reload()
+
+        await resources.start(on_loaded)
+
+        async def stop_resources(application: web.Application) -> None:
+            await resources.stop()
+
         app.on_shutdown.append(websocket_handler.on_shutdown)
+        app.on_cleanup.append(stop_resources)
 
         ws.routes.setup(app, resources, websocket_handler)
         app.add_routes(
@@ -160,15 +187,6 @@ if __name__ == "__main__":
                 web.static(
                     "/static",
                     os.path.join(options.webserver_dir, "static"),
-                )
-            ]
-        )
-        app.add_routes(
-            [
-                web.static(
-                    "/configuration",
-                    options.project_dir,
-                    show_index=True,
                 )
             ]
         )
