@@ -10,6 +10,10 @@ from ws.handler.event import registry
 from ws.i18n import get_locale, make_translator
 
 
+#: the message telling a page to reload itself (static/homino.js)
+RELOAD = "reload"
+
+
 class Handler(Parent):
     async def get(self, request):
         websocket = web.WebSocketResponse()
@@ -135,6 +139,17 @@ class Handler(Parent):
                         appliance.name,
                         exc_info=True,
                     )
+
+    async def reload(self):
+        """Tell every open page to reload itself: the brain published a
+        new configuration, and the appliances may have changed."""
+        for websocket, _ in list(self._home_resources.websockets):
+            try:
+                await websocket.send_str(RELOAD)
+            except Exception:
+                self._logger.warning(
+                    "Could not tell a page to reload", exc_info=True
+                )
 
     async def on_shutdown(self, app):
         for websocket, _ in self._home_resources.websockets:

@@ -28,6 +28,11 @@ function toggleModal(id) {
         var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
         var ws = new WebSocket(proto + '//' + location.host + '/ws');
         ws.onmessage = function (event) {
+            // the brain published a new configuration
+            if (event.data === 'reload') {
+                location.reload();
+                return;
+            }
             var parser = new DOMParser();
             var doc = parser.parseFromString(event.data, 'text/html');
             Array.from(doc.body.children).forEach(applyOOBSwap);
