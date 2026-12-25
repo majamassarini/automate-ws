@@ -1,74 +1,11 @@
 import aiohttp_jinja2
 from ws.i18n import get_locale, make_translator
-import home.scheduler.trigger.protocol.delay
-import home.scheduler.trigger.state.delay
 from home.configuration import wiring
-from home.configuration.resource import Schedule
+from home.explain import flow
 
 from ws.handler.appliance import Handler as Parent
 from ws.handler.event import registry as event_registry
-
-
-def _event_str(event):
-    if hasattr(event, "name"):
-        return f"{type(event).__module__}.{type(event).__name__}.{event.name}"
-    return f"{type(event).__module__}.{type(event).__name__}"
-
-
-def _event_display(event):
-    if hasattr(event, "name"):
-        return f"{type(event).__module__}.{type(event).__name__}.{event.name}"
-    type_str = f"{type(event).__module__}.{type(event).__name__}"
-    value = str(event).strip()
-    return f"{type_str} ({value})" if value else type_str
-
-
-# The fields naming the performers whose protocol triggers start, reset or
-# cancel a schedule, with the label the page shows them with.
-NAMING_FIELDS = (
-    ("when triggered performers", "Triggered by performer"),
-    ("when A is triggered by performer", "Triggered by (A+)"),
-    ("and A is not reset by performer", "Reset by (A-)"),
-    ("and B is triggered by performer", "Triggered by (B+)"),
-    ("and B is not reset by performer", "Reset by (B-)"),
-    ("unless before triggered performers", "Cancelled by performer"),
-)
-
-
-def _naming_details(schedule):
-    """The performers (or groups) the schedule names, as detail entries."""
-    return [
-        {"label": label, "value": schedule.fields[field]}
-        for field, label in NAMING_FIELDS
-        if schedule.fields.get(field)
-    ]
-
-
-def _trigger_events(trigger):
-    """Return the effective events for a trigger.
-
-    Delay triggers (state.delay and protocol.delay subclasses) carry their
-    events inside the Delay helper object rather than on trigger.events
-    itself (which is always []). Fall back to _delay._scheduler_trigger_events
-    when trigger.events is empty.
-
-    Crawler triggers may perform network I/O inside the events property; any
-    exception is silenced so that a transient network error never breaks the
-    detail page.
-    """
-    try:
-        events = list(trigger.events)
-    except Exception:
-        events = []
-    if not events and isinstance(
-        trigger,
-        (
-            home.scheduler.trigger.state.delay.Trigger,
-            home.scheduler.trigger.protocol.delay.Trigger,
-        ),
-    ):
-        events = list(trigger._delay._scheduler_trigger_events)
-    return events
+from ws.handler.schedule import Entry, event_display, event_str
 
 
 class Handler(Parent):
@@ -124,77 +61,40 @@ class Handler(Parent):
             s.name for s in around.started
         }
 
-    @staticmethod
-    def _sending(around):
-        """The schedules sending to the appliance, in the configuration's
-        order, each with the names of the appliance's performers it
-        reaches: at once, or later (a protocol.timer's "to performers")."""
-        configuration = around.configuration
-        own = [p.name for p in around.performers]
-        reached = {}
-        for schedule in around.schedules:
-            reached[schedule.name] = {
-                p.name
-                for _, p in wiring.reached_by(configuration, schedule)
-                if p.name in own
-            }
-        for sending in around.sendings():
-            if not isinstance(sending.by, Schedule):
-                continue
-            reached.setdefault(sending.by.name, set()).update(
-                p.name
-                for p in wiring.performers_named(
-                    configuration, sending.through
-                )
-                if p.name in own
-            )
-        return [
-            (
-                schedule,
-                [name for name in own if name in reached[schedule.name]],
-            )
-            for schedule in configuration.schedules
-            if schedule.name in reached
-        ]
-
     def get_scheduler_triggers(self, appliance):
-        """The schedules sending to the appliance, as two lists of entries:
-        those reacting to it (to its state or its performers' protocol
-        triggers), then the others. A schedule built as more than one
-        scheduler trigger (one per protocol trigger) has one entry for each.
+        """The schedules sending to the appliance, as two lists of entries
+        (:mod:`ws.handler.schedule`): those reacting to it (to its state
+        or its performers' protocol triggers), then the others. Each
+        schedule has one entry, with all its deliveries to the appliance's
+        performers, as the brain's graph has them (:mod:`home.explain`).
         """
-        from ws.handler.scheduler import registry as scheduler_registry
-
         around = self._around(appliance)
         if around is None or not around.performers:
             return [], []
+        own = [p.name for p in around.performers]
+        found = {}
+        for sent in self._home_resources.brain_graph().to(appliance.name):
+            if not isinstance(sent.sender, flow.ScheduleSending):
+                continue
+            schedule = sent.sender.schedule
+            if schedule.name not in found:
+                triggers = self._home_resources.brain_scheduler_triggers_named(
+                    schedule.name
+                )
+                found[schedule.name] = Entry(
+                    schedule, triggers[0] if triggers else None
+                )
+            found[schedule.name].add(sent)
         reactive = []
         scheduled = []
-        for schedule, performers in self._sending(around):
-            for trigger in self._home_resources.brain_scheduler_triggers_named(
-                schedule.name
-            ):
-                kind = schedule.type
-                details = []
-                handler_class = scheduler_registry.mapper.get(type(trigger))
-                if handler_class:
-                    h = handler_class()
-                    kind = h.get_kind(trigger)
-                    details = h.get_details(trigger)
-                evts = _trigger_events(trigger)
-                entry = {
-                    "name": schedule.name,
-                    "kind": kind,
-                    "performers": performers,
-                    "events": [_event_str(e) for e in evts],
-                    "event_displays": [_event_display(e) for e in evts],
-                    "details": _naming_details(schedule) + details,
-                    "_trigger": trigger,
-                }
-                if self._reacts(schedule, around):
-                    reactive.append(entry)
-                else:
-                    scheduled.append(entry)
+        for schedule in around.configuration.schedules:
+            if schedule.name not in found:
+                continue
+            entry = found[schedule.name].to_dict(own)
+            if self._reacts(schedule, around):
+                reactive.append(entry)
+            else:
+                scheduled.append(entry)
         return reactive, scheduled
 
     def get_event_beans_with_str(self, appliance):
@@ -213,7 +113,7 @@ class Handler(Parent):
                 bean.set_is_displayed(
                     appliance_handler.is_displayed(appliance, event)
                 )
-                bean.event_str = _event_str(event)
+                bean.event_str = event_str(event)
                 beans.append(bean)
         beans.reverse()
         return beans
@@ -282,13 +182,13 @@ class Handler(Parent):
             if performer.triggers:
                 performer_events = sorted(
                     {
-                        _event_str(e)
+                        event_str(e)
                         for t in performer.triggers
                         for e in t.events
                     }
                 )
                 trigger_event_strs = [
-                    (t, [_event_display(e) for e in t.events])
+                    (t, [event_display(e) for e in t.events])
                     for t in performer.triggers
                 ]
                 trigger_performers.append(
