@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}" data-theme="auto">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.3/css/bulma.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.30.0/dist/tabler-icons.min.css">
+    <link rel="stylesheet" href="/static/homino.css?v=13">
+    <link rel="stylesheet" href="/static/changes.css?v=1">
+
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script type="text/javascript" src="/static/homino.js?v=4"></script>
+    <script type="text/javascript" src="/static/changes.js?v=1"></script>
+    <title>{{ _("Changes") }}</title>
+</head>
+
+<body>
+<section class="section">
+    <div class="container">
+
+        {% include "navbar.html" %}
+
+        <div class="field is-grouped is-grouped-multiline mb-4" id="changes-filters">
+            <div class="control">
+                <div class="select is-small">
+                    <select id="filter-collection" aria-label="{{ _('Collection') }}">
+                        <option value="">{{ _("All collections") }}</option>
+                        {% for collection in collections %}
+                        <option value="{{ collection }}">{{ _(collection) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="control">
+                <div class="select is-small">
+                    <select id="filter-appliance" aria-label="{{ _('Appliance') }}">
+                        <option value="">{{ _("All appliances") }}</option>
+                        {% for appliance in appliances %}
+                        <option value="{{ appliance }}">{{ appliance }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="control">
+                <label class="checkbox is-size-7">
+                    <input type="checkbox" id="filter-states-only">
+                    {{ _("State changes only") }}
+                </label>
+            </div>
+        </div>
+
+        <p class="has-text-weight-bold mb-2">{{ _("Sensors") }}</p>
+        <div id="sensors" class="mb-5">
+            {% for sensor in sensors %}
+                {% include "changes_sensor.html" %}
+            {% endfor %}
+        </div>
+
+        <p class="has-text-weight-bold mb-2">{{ _("Changes") }}</p>
+        <div id="changes-list">
+            {% include "changes_rows.html" %}
+        </div>
+        {% if not rows %}
+        <p class="has-text-grey is-size-7" id="changes-empty">{{ _("No changes yet") }}</p>
+        {% endif %}
+
+    </div>
+</section>
+</body>
+</html>

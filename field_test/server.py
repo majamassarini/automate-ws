@@ -18,8 +18,10 @@ Default credentials (from ws/authorization.py):
     user  / user   — view + edit
 """
 
+import asyncio
 import logging
 import os
+import time
 import pathlib
 import sys
 
@@ -35,6 +37,17 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import ws  # noqa: E402 — must come after sys.path update
+import ws.changes  # noqa: E402
+from home.record import (  # noqa: E402
+    Event,
+    Outcome,
+    ProtocolTrigger,
+    Record,
+    Schedule,
+    WebUI,
+)
+from home.redis.memory import Memory  # noqa: E402
+from home.redis.records import Records, id_at  # noqa: E402
 from ws.tests.testcase import Resources  # noqa: E402
 
 logging.basicConfig(
@@ -42,6 +55,129 @@ logging.basicConfig(
     format="%(asctime)s %(name)s %(levelname)s %(message)s",
 )
 logging.getLogger("ws").setLevel(logging.DEBUG)
+
+
+FORCED = "home.appliance.light.event.forced.Event."
+
+
+def _change(at, appliance, old, new, source, events):
+    return Record(
+        id_at(at),
+        at,
+        appliance,
+        source,
+        old,
+        new,
+        events,
+        True,
+        None,
+        [],
+        [],
+        [],
+    )
+
+
+def _reading(at, appliance, value, unit):
+    return _change(
+        at,
+        appliance,
+        "",
+        "{:g} {}".format(value, unit),
+        ProtocolTrigger(appliance + " triggers", "value", "knx"),
+        [Event("sensor.event", str(value), Outcome.STORED)],
+    )
+
+
+def demo_morning(now):
+    """A morning of made-up records: lights switched, a dimmer dimmed,
+    sensors reading."""
+    found = []
+    for minutes in range(0, 240, 10):
+        at = now - (240 - minutes) * 60
+        found.append(
+            _reading(at, "thermometer", 18 + minutes / 60, "centigrade")
+        )
+        found.append(_reading(at + 1, "luxmeter", 200 + minutes * 5, "lux"))
+    evening = Schedule("evening", "cron", "simple light commands")
+    found.extend(
+        [
+            _change(
+                now - 9 * 3600 + 30,
+                "simple light",
+                "Off",
+                "Forced On",
+                evening,
+                [Event(FORCED + "On", None, Outcome.CHANGED)],
+            ),
+            _change(
+                now - 3 * 3600 + 30,
+                "simple light",
+                "Forced On",
+                "Off",
+                ProtocolTrigger("simple light triggers", "off", "knx"),
+                [Event(FORCED + "Off", None, Outcome.CHANGED)],
+            ),
+            _change(
+                now - 2 * 3600 + 30,
+                "dimmerable light",
+                "Off",
+                "Forced On",
+                WebUI(),
+                [Event(FORCED + "On", None, Outcome.CHANGED)],
+            ),
+            Record(
+                id_at(now - 3600 + 30),
+                now - 3600 + 30,
+                "dimmerable light",
+                Schedule("dim at night", "cron", "dimmerable light commands"),
+                "Forced On",
+                "Forced On",
+                [Event("light.event.brightness.Event", "40", Outcome.STORED)],
+                False,
+                None,
+                [],
+                [],
+                [],
+            ),
+        ]
+    )
+    # a stream takes them in order, as the brain writes them; the
+    # changes are 30 s off the readings, two records can't share an id
+    return sorted(found, key=lambda record: record.time)
+
+
+async def demo_live(records):
+    """A new reading every few seconds, a light switched now and then."""
+    state = "Off"
+    count = 0
+    while True:
+        await asyncio.sleep(5)
+        count += 1
+        at = time.time()
+        await records.write(
+            _reading(at, "thermometer", 20 + (count % 7) / 2, "centigrade")
+        )
+        if count % 4 == 0:
+            new = "Forced On" if state == "Off" else "Off"
+            await records.write(
+                _change(
+                    at + 0.001,
+                    "simple light",
+                    state,
+                    new,
+                    Schedule(
+                        "every 20 seconds", "interval", "simple light commands"
+                    ),
+                    [
+                        Event(
+                            FORCED + ("On" if new != "Off" else "Off"),
+                            None,
+                            Outcome.CHANGED,
+                        )
+                    ],
+                )
+            )
+            state = new
 
 
 async def make_app() -> web.Application:
@@ -66,6 +202,33 @@ async def make_app() -> web.Application:
         on_redis_msg.on_performer_updated,
     )
     app.on_shutdown.append(websocket_handler.on_shutdown)
+
+    # The Changes page: made-up records in an in-memory Redis, loaded and
+    # followed as the brain's would be, and a new one every few seconds.
+    records = Records(Memory().client(), 7 * 86400)
+    now = time.time()
+    for record in demo_morning(now):
+        await records.write(record)
+    follower = ws.changes.Follower(
+        records,
+        resources.feed,
+        7 * 86400,
+        86400.0,
+        websocket_handler.on_change,
+    )
+
+    async def start_demo(application: web.Application) -> None:
+        application["demo"] = [
+            asyncio.get_running_loop().create_task(follower.run(time.time())),
+            asyncio.get_running_loop().create_task(demo_live(records)),
+        ]
+
+    async def stop_demo(application: web.Application) -> None:
+        for task in application.get("demo", []):
+            task.cancel()
+
+    app.on_startup.append(start_demo)
+    app.on_cleanup.append(stop_demo)
 
     ws.routes.setup(app, resources, websocket_handler)
 

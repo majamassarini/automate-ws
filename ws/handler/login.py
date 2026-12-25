@@ -1,16 +1,14 @@
-import aiohttp_jinja2
 from aiohttp import web
 
 from aiohttp_security import remember
 from aiohttp_session import get_session
 from ws.authorization import check_credentials
-from ws.handler.index import Handler as Parent
+from ws.handler import Handler as Parent
 
 REMEMBER_ME_MAX_AGE = 30 * 24 * 3600  # 30 days
 
 
 class Handler(Parent):
-    @aiohttp_jinja2.template("index.html")
     async def post(self, request):
         response = web.HTTPFound("/")
         form = await request.post()

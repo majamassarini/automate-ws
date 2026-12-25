@@ -318,3 +318,26 @@ class TestScheduleDetailsTranslated(unittest.TestCase):
             | {"Cancelled", "Timeout", "from state duration"}
         )
         self.assertEqual([], sorted(w for w in shown if w not in _IT))
+
+
+class TestChangesPageTranslated(unittest.TestCase):
+    def test_every_string_of_the_changes_page_has_an_italian_translation(self):
+        import pathlib
+        import re
+
+        from ws.i18n import _IT
+
+        templates = (
+            pathlib.Path(__file__).resolve().parent.parent / "templates"
+        )
+        shown = {"up", "down", "steady"}
+        for name in (
+            "changes.html",
+            "changes_rows.html",
+            "changes_row.html",
+            "changes_sensor.html",
+        ):
+            text = (templates / name).read_text()
+            shown.update(re.findall(r"_\(\"([^\"]+)\"\)", text))
+            shown.update(re.findall(r"_\('([^']+)'\)", text))
+        self.assertEqual([], sorted(w for w in shown if w not in _IT))

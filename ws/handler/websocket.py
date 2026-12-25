@@ -1,13 +1,9 @@
-import copy
-from datetime import datetime
-
 import aiohttp_jinja2
 from aiohttp import web
 
 from ws.handler import Handler as Parent
 from ws.handler.appliance.handler import Handler as ApplianceHandler
-from ws.handler.event import registry
-from ws.i18n import get_locale, make_translator
+from ws.handler.changes import Handler as ChangesHandler
 
 
 #: the message telling a page to reload itself (static/homino.js)
@@ -55,61 +51,8 @@ class Handler(Parent):
         ctx = self.localize_context(request, {"bean": bean})
         return aiohttp_jinja2.render_string("bean_oob.html", request, ctx)
 
-    def _compute_event_details(self, appliance, old_appliance, translator):
-        event_details = []
-        try:
-            events = appliance - old_appliance
-        except Exception:
-            events = set()
-        for event in events:
-            try:
-                handler_class = registry.mapper[
-                    self.get_registry_key(appliance, event)
-                ]
-            except KeyError:
-                try:
-                    handler_class = registry.mapper[
-                        self.get_registry_key(None, event)
-                    ]
-                except KeyError:
-                    handler_class = None
-            if handler_class:
-                h = handler_class.with_translator(
-                    self._home_resources, translator
-                )
-                event_details.append(
-                    (h.get_icon(event), h.get_description_for_index(event))
-                )
-        return event_details
-
-    def _render_index_row_oob(self, request, appliance, old_appliance):
-        translator = make_translator(get_locale(request))
-        now = datetime.now()
-        ts_str = now.strftime("%H:%M")
-        appliance_url = request.app.router["appliance"].url_for(
-            name=appliance.name
-        )
-        event_details = self._compute_event_details(
-            appliance, old_appliance, translator
-        )
-        actual_events = self.get_event_beans(appliance)
-        bean = self.get_appliance_bean(appliance)
-        ctx = self.localize_context(
-            request,
-            {
-                "appliance_url": appliance_url,
-                "old_appliance": appliance,
-                "old_appliance_bean": bean,
-                "event_details": event_details,
-                "actual_events": actual_events,
-                "timestamp": ts_str,
-            },
-        )
-        return aiohttp_jinja2.render_string("index_row_oob.html", request, ctx)
-
     async def on_appliance_update(self, new_appliance):
         appliance = self._home_resources.appliances.find(new_appliance.name)
-        old_appliance = copy.deepcopy(appliance)
         old_state, new_state = appliance.update(new_appliance)
         self._logger.debug(
             "Appliance %s: old=%s new=%s", appliance.name, old_state, new_state
@@ -125,9 +68,6 @@ class Handler(Parent):
                     parts = [
                         await self._render_oob_partial(request, appliance),
                         self._render_bean_oob(request, appliance),
-                        self._render_index_row_oob(
-                            request, appliance, old_appliance
-                        ),
                     ]
                     await websocket.send_str("\n".join(parts))
                     self._logger.debug(
@@ -139,6 +79,18 @@ class Handler(Parent):
                         appliance.name,
                         exc_info=True,
                     )
+
+    async def on_change(self, found):
+        """A new row of the Changes page, or a sensor's new value
+        (:mod:`ws.changes`): send it to every open page."""
+        changes = ChangesHandler(self._home_resources)
+        for websocket, request in list(self._home_resources.websockets):
+            try:
+                await websocket.send_str(changes.render_oob(request, found))
+            except Exception:
+                self._logger.warning(
+                    "Could not send a change to a page", exc_info=True
+                )
 
     async def reload(self):
         """Tell every open page to reload itself: the brain published a

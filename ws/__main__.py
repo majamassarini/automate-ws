@@ -6,6 +6,7 @@ import os
 import pathlib
 import sys
 import time
+from typing import List
 from urllib.parse import quote
 
 from aiohttp import web
@@ -20,7 +21,9 @@ import asyncio
 import redis.asyncio as aioredis
 
 import home
+import home.redis.records
 import ws
+import ws.changes
 
 sys.path.append("..")
 
@@ -55,6 +58,11 @@ class Resources(home.builder.listener.BrainResources):
             brain_node,
         )
         self.websockets = []
+        # the Changes page's rows, from the brain's records (homino#205)
+        self.feed = ws.changes.Feed(
+            ws.changes.Kinds(lambda: self.configuration),
+            ws.changes.local_day,
+        )
 
 
 def make_loki_url(base_url, name_filter=None, datasource_uid=None):
@@ -165,6 +173,24 @@ if __name__ == "__main__":
         websocket_handler = ws.handler.websocket.Handler(resources)
         on_redis_msg = ws.OnRedisMsg(websocket_handler, resources)
 
+        # what the brain delivered, and why: the Changes page's rows
+        records = home.redis.records.Records(
+            aioredis.Redis(
+                host=options.redis_host,
+                port=int(options.redis_port),
+                decode_responses=True,
+            ),
+            float(options.records_days) * 86400,
+        )
+        follower = ws.changes.Follower(
+            records,
+            resources.feed,
+            float(options.records_days) * 86400,
+            86400.0,
+            websocket_handler.on_change,
+        )
+        following: List[asyncio.Task] = []
+
         async def on_loaded(loaded: Resources) -> None:
             loaded.redis_gateway.create_tasks(
                 asyncio.get_running_loop(),
@@ -172,6 +198,13 @@ if __name__ == "__main__":
                 on_redis_msg.on_performer_updated,
             )
             await websocket_handler.reload()
+            # once: the feed follows the records whatever the revision
+            if not following:
+                following.append(
+                    asyncio.get_running_loop().create_task(
+                        follower.run(time.time()), name="changes"
+                    )
+                )
 
         await resources.start(on_loaded)
 

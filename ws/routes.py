@@ -3,7 +3,7 @@ from ws import handler
 
 
 def setup(app, resources, websocket_handler):
-    index_handler = handler.index.Handler(resources)
+    changes_handler = handler.changes.Handler(resources)
     collections_handler = handler.collections.Handler(resources)
     collection_handler = handler.collection.Handler(resources)
     appliance_handler = handler.appliance.Handler(resources)
@@ -41,9 +41,9 @@ def setup(app, resources, websocket_handler):
     details_regexp = r"/appliance/{name}/details"
     app.router.add_routes(
         [
-            web.get("/", index_handler.get),
-            web.get("/index", index_handler.get),
-            web.get("/index/more", index_handler.get_more),
+            web.get("/", changes_handler.get),
+            web.get("/index", changes_handler.get),
+            web.get("/changes/more", changes_handler.get_more),
             web.get("/collections", collections_handler.get),
             web.get("/ws", websocket_handler.get),
             web.post("/login", login_handler.post),

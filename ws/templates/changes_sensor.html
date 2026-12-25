@@ -1,0 +1,15 @@
+<a class="box mb-2 changes-sensor" id="{{ sensor.id }}" href="{{ sensor.url }}"
+   data-collection="{{ sensor.collection }}" data-appliance="{{ sensor.appliance }}" data-kind="sensor"
+   {% if oob %}hx-swap-oob="outerHTML" data-oob-missing="beforeend:#sensors"{% endif %}>
+    <div class="changes-line">
+        <span class="has-text-weight-semibold">{{ sensor.appliance }}</span>
+        <span class="tag is-info">{{ sensor.value }}</span>
+        <span class="icon is-small" title="{{ _(sensor.trend) }}">
+            <i class="ti {% if sensor.trend == 'up' %}ti-trending-up{% elif sensor.trend == 'down' %}ti-trending-down{% else %}ti-minus{% endif %}"></i>
+        </span>
+        {% if sensor.minimum %}
+        <span class="is-size-7 has-text-grey">{{ _("min") }} {{ sensor.minimum }} · {{ _("max") }} {{ sensor.maximum }}</span>
+        {% endif %}
+        <span class="is-size-7 has-text-grey changes-time">{{ sensor.time }}</span>
+    </div>
+</a>
