@@ -94,13 +94,10 @@ class Resources(home.builder.listener.BrainResources):
     """The web server's resources, built from the test configuration as
     the brain publishes it, with a Redis gateway that needs no Redis."""
 
-    def __init__(
-        self, redis_host, redis_port, my_node_name, other_nodes_names
-    ):
+    def __init__(self, my_node_name, other_nodes_names):
         super(Resources, self).__init__(
             PROJECT,
-            redis_host or "localhost",
-            redis_port or 6379,
+            home.redis.server.Server("localhost", 6379, ""),
             my_node_name,
             other_nodes_names,
             "brain",
@@ -123,7 +120,7 @@ class Resources(home.builder.listener.BrainResources):
 class MyHomeTestCase(AioHTTPTestCase):
     def get_app(self):
         app = web.Application()
-        resources = Resources(None, None, "ws", "brain")
+        resources = Resources("ws", "brain")
         app.resources = resources
         websocket_handler = ws.handler.websocket.Handler(resources)
         app.on_shutdown.append(websocket_handler.on_shutdown)

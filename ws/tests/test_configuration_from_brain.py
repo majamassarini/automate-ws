@@ -29,7 +29,7 @@ class Socket(object):
 
 class TestConfigurationFromBrain(unittest.TestCase):
     def test_it_is_what_the_brain_published(self):
-        resources = Resources(None, None, "ws", "brain")
+        resources = Resources("ws", "brain")
         source = home.configuration.load(PROJECT)
         self.assertEqual(source.revision, resources.published.revision)
         self.assertEqual(source.revision, resources.configuration.revision)
@@ -45,7 +45,7 @@ class TestConfigurationFromBrain(unittest.TestCase):
 
 class TestReload(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.resources = Resources(None, None, "ws", "brain")
+        self.resources = Resources("ws", "brain")
         self.handler = ws.handler.websocket.Handler(self.resources)
 
     async def test_every_open_page_is_told_to_reload(self):

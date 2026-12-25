@@ -21,7 +21,6 @@ import aiohttp_jinja2
 import jinja2
 import asyncio
 
-import redis.asyncio as aioredis
 
 import home
 import home.redis.records
@@ -49,16 +48,14 @@ class Resources(home.builder.listener.BrainResources):
     def __init__(
         self,
         secrets,
-        redis_host,
-        redis_port,
+        server,
         my_node_name,
         other_nodes_names,
         brain_node,
     ):
         super(Resources, self).__init__(
             secrets,
-            redis_host,
-            redis_port,
+            server,
             my_node_name,
             other_nodes_names,
             brain_node,
@@ -134,11 +131,11 @@ if __name__ == "__main__":
     async def main() -> web.Application:
         app = web.Application()
 
-        # session setup
-        redis_client = aioredis.Redis(
-            host=options.redis_host,
-            port=int(options.redis_port),
-        )
+        # every Redis client: with the password (homino#211)
+        server = home.redis.server.of(options)
+
+        # session setup: aiohttp-session decodes what it reads itself
+        redis_client = server.bytes_client()
         storage = RedisStorage(redis_client)
         setup_session(app, storage)
 
@@ -168,8 +165,7 @@ if __name__ == "__main__":
         # secrets are read here, from project_dir/secrets.yaml.
         resources = Resources(
             pathlib.Path(options.project_dir),
-            options.redis_host,
-            options.redis_port,
+            server,
             options.webserver_node_name,
             options.webserver_other_nodes_names,
             options.my_node_name,
@@ -178,11 +174,7 @@ if __name__ == "__main__":
         on_redis_msg = ws.OnRedisMsg(websocket_handler, resources)
 
         # what the brain delivered, and why: the Changes page's rows
-        client = aioredis.Redis(
-            host=options.redis_host,
-            port=int(options.redis_port),
-            decode_responses=True,
-        )
+        client = server.client()
         records = home.redis.records.Records(
             client, float(options.records_days) * 86400
         )

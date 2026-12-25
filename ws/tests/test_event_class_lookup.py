@@ -140,7 +140,7 @@ class TestEnableEndpointAllBeans(AuthenticatedTestCase):
 
     @classmethod
     def setUpClass(cls):
-        resources = Resources(None, None, "ws", "brain")
+        resources = Resources("ws", "brain")
         handler = BaseHandler(resources)
         cls._cases = []
         for coll in resources.appliances.values():

@@ -22,7 +22,7 @@ from ws.tests.testcase import Resources
 
 def setUpModule():  # noqa: N802
     global _resources, _base_handler
-    _resources = Resources(None, None, "ws", "brain")
+    _resources = Resources("ws", "brain")
     _base_handler = BaseHandler(_resources)
 
 
