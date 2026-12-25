@@ -29,7 +29,7 @@
                     <div class="select is-small">
                         <select name="range" id="events-range" aria-label="{{ _('Time') }}">
                             {% for range, label in ranges.items() %}
-                            <option value="{{ range }}">{{ _(label) }}</option>
+                            <option value="{{ range }}"{% if asked.range == range %} selected{% endif %}>{{ _(label) }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -45,7 +45,7 @@
                         <select name="collection" aria-label="{{ _('Collection') }}">
                             <option value="">{{ _("All collections") }}</option>
                             {% for collection in collections %}
-                            <option value="{{ collection }}">{{ _(collection) }}</option>
+                            <option value="{{ collection }}"{% if asked.collection == collection %} selected{% endif %}>{{ _(collection) }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -55,7 +55,7 @@
                         <select name="appliance" aria-label="{{ _('Appliance') }}">
                             <option value="">{{ _("All appliances") }}</option>
                             {% for appliance in appliances %}
-                            <option value="{{ appliance }}">{{ appliance }}</option>
+                            <option value="{{ appliance }}"{% if asked.appliance == appliance %} selected{% endif %}>{{ appliance }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -65,7 +65,7 @@
                         <select name="source" aria-label="{{ _('Source') }}">
                             <option value="">{{ _("All sources") }}</option>
                             {% for source in sources %}
-                            <option value="{{ source }}">{{ _(source) }}</option>
+                            <option value="{{ source }}"{% if asked.source == source %} selected{% endif %}>{{ _(source) }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -75,17 +75,17 @@
                         <select name="outcome" aria-label="{{ _('Outcome') }}">
                             <option value="">{{ _("All outcomes") }}</option>
                             {% for outcome in outcomes %}
-                            <option value="{{ outcome }}">{{ _(outcome) }}</option>
+                            <option value="{{ outcome }}"{% if asked.outcome == outcome %} selected{% endif %}>{{ _(outcome) }}</option>
                             {% endfor %}
                         </select>
                     </div>
                 </div>
                 <div class="control">
-                    <input class="input is-small events-typed" type="text" name="event"
+                    <input class="input is-small events-typed" type="text" name="event" value="{{ asked.event }}"
                            placeholder="{{ _('Event') }}" aria-label="{{ _('Event') }}">
                 </div>
                 <div class="control">
-                    <input class="input is-small events-typed" type="search" name="text"
+                    <input class="input is-small events-typed" type="search" name="text" value="{{ asked.text }}"
                            placeholder="{{ _('Search') }}" aria-label="{{ _('Search') }}">
                 </div>
                 <div class="control">

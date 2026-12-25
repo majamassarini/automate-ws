@@ -1,0 +1,27 @@
+<div id="next-list" {% if oob %}hx-swap-oob="outerHTML"{% endif %}>
+    {% if not published %}
+    <p class="has-text-grey is-size-7">{{ _("The brain hasn't published what it has pending") }}</p>
+    {% endif %}
+    {% for entry in entries %}
+    <div class="box mb-2 next-entry" data-collection="{{ entry.collection }}" data-appliance="{{ entry.appliance }}" data-kind="{{ entry.kind }}">
+        <div class="machine-line">
+            <span class="has-text-weight-semibold">{{ entry.time }}</span>
+            <span class="icon is-small" title="{{ _(entry.kind) }}"><i class="ti {{ 'ti-clock-play' if entry.kind == 'timer' else 'ti-clock' }}"></i></span>
+            <a href="{{ url_of('schedule', entry.schedule) }}">'{{ entry.schedule }}'</a>
+            <span class="tag is-white">{{ _(entry.type) }}</span>
+            <a class="has-text-weight-semibold" href="{{ url_of('appliance', entry.appliance) }}">{{ entry.appliance }}</a>
+            <span class="is-size-7 has-text-grey">{{ _("through") }}</span>
+            <a class="is-size-7" href="{{ url_of('performer', entry.performer) }}">{{ entry.performer }}</a>
+        </div>
+        <div class="machine-line is-size-7 mt-1">
+            {% for event in entry.events %}
+            <a class="tag is-light" href="{{ url_of('event', event.name) }}">{{ event.short }}{% if event.value is not none %} = {{ event.value }}{% endif %}</a>
+            {% endfor %}
+            {% if entry.cancelled_when %}<span class="has-text-grey">{{ _("cancelled when " + entry.cancelled_when) }}</span>{% endif %}
+            {% if entry.caused_by %}<a href="/why/{{ entry.caused_by }}"><span class="icon is-small"><i class="ti ti-help-circle"></i></span>{{ _("armed by") }}</a>{% endif %}
+        </div>
+    </div>
+    {% else %}
+    {% if published %}<p class="has-text-grey is-size-7">{{ _("Nothing pending") }}</p>{% endif %}
+    {% endfor %}
+</div>

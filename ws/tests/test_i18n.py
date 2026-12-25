@@ -450,3 +450,29 @@ class TestResourcePagesTranslated(unittest.TestCase):
             shown.update(re.findall(r"_\(\"([^\"]+)\"\)", text))
             shown.update(re.findall(r"_\('([^']+)'\)", text))
         self.assertEqual([], sorted(w for w in shown if w not in _IT))
+
+
+class TestWhatsNextTranslated(unittest.TestCase):
+    def test_every_string_of_the_whats_next_page_has_an_italian_translation(
+        self,
+    ):
+        import pathlib
+        import re
+
+        from ws.i18n import _IT
+
+        templates = (
+            pathlib.Path(__file__).resolve().parent.parent / "templates"
+        )
+        # an entry's kind, and a timer's cancelled_when, put together
+        shown = {
+            "timer",
+            "run",
+            "cancelled when exiting",
+            "cancelled when entering",
+        }
+        for name in ("next.html", "next_list.html", "navbar.html"):
+            text = (templates / name).read_text()
+            shown.update(re.findall(r"_\(\"([^\"]+)\"\)", text))
+            shown.update(re.findall(r"_\('([^']+)'\)", text))
+        self.assertEqual([], sorted(w for w in shown if w not in _IT))

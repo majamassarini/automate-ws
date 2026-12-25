@@ -253,6 +253,12 @@ _IT: dict[str, str] = {
     "Nothing sends an event named so": "Nessuno invia un evento con questo nome",
     "disable": "disabilita",
     "enable": "abilita",
+    # the What's next page
+    "What's next": "Cosa succederà",
+    "Already delivered": "Già inviati",
+    "The brain hasn't published what it has pending": "Il cervello non ha pubblicato cosa ha in attesa",
+    "timer": "timer",
+    "run": "esecuzione",
     # the Why page
     "Why": "Perché",
     "Causes": "Cause",

@@ -158,6 +158,7 @@ from ws.handler import (
     events,
     why,
     wired,
+    whats_next,
     collections,
     collection,
     appliance,

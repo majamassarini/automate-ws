@@ -1,0 +1,31 @@
+{% extends "resource_page.html" %}
+{% block title %}{{ _("What's next") }}{% endblock %}
+{% block content %}
+<h1 class="title is-4 mt-4">{{ _("What's next") }}</h1>
+<div class="field is-grouped is-grouped-multiline mb-4">
+    <div class="control">
+        <div class="select is-small">
+            <select id="next-collection" aria-label="{{ _('Collection') }}">
+                <option value="">{{ _("All collections") }}</option>
+                {% for collection in collections %}<option value="{{ collection }}">{{ _(collection) }}</option>{% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="control">
+        <div class="select is-small">
+            <select id="next-appliance" aria-label="{{ _('Appliance') }}">
+                <option value="">{{ _("All appliances") }}</option>
+                {% for appliance in appliances %}<option value="{{ appliance }}">{{ appliance }}</option>{% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="control">
+        <a class="button is-small is-light" href="/events?range=today&amp;source=schedule">
+            <span class="icon"><i class="ti ti-history"></i></span>
+            <span>{{ _("Already delivered") }}</span>
+        </a>
+    </div>
+</div>
+{% include "next_list.html" %}
+<script type="text/javascript" src="/static/next.js?v=1"></script>
+{% endblock %}

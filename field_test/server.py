@@ -253,6 +253,21 @@ def demo_morning(now):
     return sorted(found, key=lambda record: record.time)
 
 
+async def demo_pending_live(client):
+    """The zone light's timer armed and cancelled in turn every 15 s, as
+    the brain would publish it."""
+    armed = False
+    while True:
+        await asyncio.sleep(15)
+        armed = not armed
+        now = time.time()
+        found = demo_pending(now)
+        if not armed:
+            found = Pending(found.node, found.at, [], found.runs)
+        await client.set(key_of("brain"), json.dumps(found.to_dict()))
+        await client.publish(key_of("brain"), str(now))
+
+
 def demo_pending(now):
     """What a brain would have pending: the next morning alarm, and the
     zone light's timer."""
@@ -373,6 +388,10 @@ async def make_app() -> web.Application:
             asyncio.get_running_loop().create_task(follower.run(time.time())),
             asyncio.get_running_loop().create_task(demo_live(records)),
             asyncio.get_running_loop().create_task(live.run(time.time())),
+            asyncio.get_running_loop().create_task(demo_pending_live(client)),
+            asyncio.get_running_loop().create_task(
+                resources.pending.follow(websocket_handler.on_pending)
+            ),
         ]
 
     async def stop_demo(application: web.Application) -> None:
