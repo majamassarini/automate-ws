@@ -1,0 +1,62 @@
+{% extends "resource_page.html" %}
+{% import "wired_macros.html" as w with context %}
+{% block title %}{{ schedule.name }}{% endblock %}
+{% block content %}
+<p class="is-size-7 has-text-grey mt-4">{{ _("Schedule") }}</p>
+<h1 class="title is-4">{{ schedule.name }}</h1>
+<div class="machine-line mb-4">
+    <span class="tag is-white">{{ _(kind) }}</span>
+    <span class="is-size-7 has-text-grey">{{ schedule.source }}</span>
+</div>
+
+<section class="machine-section" id="words">
+    <h2 class="title is-6">{{ _("What it does") }}</h2>
+    <div class="box">
+        {% if timing %}
+        <p>
+            {% if timing.after %}{{ "%g"|format(timing.after) }} s {{ _("after") }}{% endif %}
+            {% if timing.when == "fires" %}
+                {% if timing.started_by %}{{ _("one of these triggers") }}: {% for p in timing.started_by %}{{ w.link("performer", p) }}{% if not loop.last %}, {% endif %}{% endfor %}
+                {% else %}{{ _("at its times") }}{% endif %}
+            {% elif timing.when == "entering" %}{{ _("entering") }} <span class="tag is-light">{{ _(timing.state) }}</span>
+            {% elif timing.when == "exiting" %}{{ _("leaving") }} <span class="tag is-light">{{ _(timing.state) }}</span>
+            {% elif timing.when == "staying" %}{{ _("staying in") }} <span class="tag is-light">{{ _(timing.state) }}</span>
+            {% elif timing.when == "entering_for_its_duration" %}{{ _("being in") }} <span class="tag is-light">{{ _(timing.state) }}</span> {{ _("for its duration") }}
+            {% elif timing.when == "in_turn" %}{{ _("in turn, each time it fires") }}{% endif %}
+            {% if timing.cancelled_when == "exiting" %}, {{ _("unless it leaves") }} <span class="tag is-light">{{ _(timing.state) }}</span> {{ _("first") }}
+            {% elif timing.cancelled_when == "entering" %}, {{ _("unless it enters") }} <span class="tag is-light">{{ _(timing.state) }}</span> {{ _("again first") }}{% endif %}
+        </p>
+        {% endif %}
+        <div class="machine-line is-size-7 mt-2">
+            {% for detail in details %}<span>{{ _(detail.label) }}: {{ _(detail.value) }}</span>{% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="machine-section" id="reaches">
+    <h2 class="title is-6">{{ _("What it delivers, and what it would do now") }}</h2>
+    <div class="box">
+        {% for found in reaches %}{{ w.reach(found) }}{% else %}<p class="is-size-7 has-text-grey">{{ _("Nothing") }}</p>{% endfor %}
+    </div>
+</section>
+
+<section class="machine-section" id="pending">
+    <h2 class="title is-6">{{ _("Next runs and pending timers") }}</h2>
+    <div class="box is-size-7">
+        {% for run in runs %}
+        <div class="machine-line"><span class="icon is-small"><i class="ti ti-clock"></i></span><span>{{ at(run.at) }}</span> {{ w.link("appliance", run.appliance) }}</div>
+        {% endfor %}
+        {% for timer in timers %}
+        <div class="machine-line"><span class="icon is-small"><i class="ti ti-clock-play"></i></span><span>{{ _("due") }} {{ at(timer.due) }}</span> {{ w.link("appliance", timer.appliance) }}
+            {% if timer.cancelled_when %}<span class="has-text-grey">{{ _("cancelled when " + timer.cancelled_when) }}</span>{% endif %}
+            {% if timer.caused_by %}<a href="/why/{{ timer.caused_by }}">{{ _("armed by") }}</a>{% endif %}</div>
+        {% endfor %}
+        {% if not runs and not timers %}<p class="has-text-grey">{{ _("Nothing pending") }}</p>{% endif %}
+    </div>
+</section>
+
+<section class="machine-section" id="recent">
+    <h2 class="title is-6">{{ _("Recent runs") }}</h2>
+    {{ w.recent(recent) }}
+</section>
+{% endblock %}

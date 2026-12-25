@@ -12,7 +12,7 @@ import asyncio
 import datetime
 import logging
 from dataclasses import dataclass
-from typing import Awaitable, Callable, List, Optional
+from typing import Awaitable, Callable, List, Optional, Protocol
 
 from home.explain.contracts import event_type
 from home.explain.events import short
@@ -125,6 +125,12 @@ def bursts(records: List[Record]) -> List[Burst]:
     return found
 
 
+class Takes(Protocol):
+    """What a query asks for: whether it takes a record."""
+
+    def takes(self, record: Record, kind: Optional[Kind]) -> bool: ...
+
+
 @dataclass(frozen=True)
 class Search:
     """What a page asks for, besides the time: each empty field takes
@@ -183,7 +189,7 @@ class Query(object):
         self._kinds = kinds
 
     async def between(
-        self, start: float, end: float, search: Search, most: int
+        self, start: float, end: float, search: Takes, most: int
     ) -> List[Record]:
         """At most ``most`` records from start to end that the search
         takes, newest first."""

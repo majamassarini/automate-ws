@@ -1,0 +1,33 @@
+{% extends "resource_page.html" %}
+{% import "wired_macros.html" as w with context %}
+{% block title %}{{ group.name }}{% endblock %}
+{% block content %}
+<p class="is-size-7 has-text-grey mt-4">{{ _("Group") }}</p>
+<h1 class="title is-4">{{ group.name }}</h1>
+{% if group.description %}<p class="mb-3">{{ group.description }}</p>{% endif %}
+<p class="is-size-7 has-text-grey mb-4">{{ group.source }}</p>
+
+<section class="machine-section" id="members">
+    <h2 class="title is-6">{{ _("Members") }}</h2>
+    <div class="box is-size-7">
+        {% for performer in performers %}
+        <div class="machine-line">{{ w.link("performer", performer.name) }} <span class="has-text-grey">{{ _("for") }}</span> {{ w.link("appliance", performer.for_appliance) }}</div>
+        {% else %}<p class="has-text-grey">{{ _("Nothing") }}</p>{% endfor %}
+    </div>
+</section>
+
+<section class="machine-section" id="receives">
+    <h2 class="title is-6">{{ _("Schedules sending through it") }}</h2>
+    <div class="box">
+        {% for found in receives %}{{ w.sender(found) }}{% else %}<p class="is-size-7 has-text-grey">{{ _("Nothing") }}</p>{% endfor %}
+    </div>
+</section>
+
+<section class="machine-section" id="starts">
+    <h2 class="title is-6">{{ _("Schedules its triggers start") }}</h2>
+    <div class="box is-size-7">
+        {% for schedule in starts %}<div>{{ w.link("schedule", schedule.name) }} <span class="tag is-white">{{ schedule.type }}</span></div>
+        {% else %}<p class="has-text-grey">{{ _("Nothing") }}</p>{% endfor %}
+    </div>
+</section>
+{% endblock %}

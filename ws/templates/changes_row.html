@@ -1,9 +1,10 @@
-<a class="box mb-2 changes-row{% if row.kind == 'value' %} is-value{% endif %}"
-   id="row-{{ row.id }}" href="{{ row.url }}"
+<div class="box mb-2 changes-row{% if row.kind == 'value' %} is-value{% endif %}"
+   id="row-{{ row.id }}"
    data-collection="{{ row.collection }}" data-appliance="{{ row.appliance }}" data-kind="{{ row.kind }}"
    {% if oob %}hx-swap-oob="afterbegin:#changes-list"{% endif %}>
     <div class="changes-line">
-        <span class="has-text-weight-semibold">{{ row.appliance }}</span>
+        <a class="has-text-weight-semibold" href="{{ row.appliance_url }}">{{ row.appliance }}</a>
+        <a class="changes-why" href="{{ row.url }}" title="{{ _('Why') }}">
         {% if row.kind == "state" %}
         <span class="tag is-light">{{ _(row.old_state) }}</span>
         <span class="icon is-small"><i class="ti ti-arrow-right"></i></span>
@@ -14,16 +15,19 @@
         <span class="tag is-warning is-light">{{ _(name) }} {{ value }}</span>
         {% endfor %}
         {% endif %}
-        <span class="is-size-7 has-text-grey changes-time">{{ row.time }}</span>
+        <span class="icon is-small"><i class="ti ti-help-circle"></i></span>
+        </a>
+        <a class="is-size-7 has-text-grey changes-time" href="{{ row.url }}">{{ row.time }}</a>
     </div>
     <div class="is-size-7 has-text-grey mt-1">
         {% if row.cause.kind == "web UI" %}
             {{ _("from the web UI") }}
         {% else %}
-            {{ _("because") }} '{{ row.cause.by }}' {{ _("sent") }} {{ row.cause.events | join(", ") }}
+            {{ _("because") }} {% if url_of_source(row.cause.kind, row.cause.by) %}<a href="{{ url_of_source(row.cause.kind, row.cause.by) }}">'{{ row.cause.by }}'</a>{% else %}'{{ row.cause.by }}'{% endif %} {{ _("sent") }}
+            {% for event in row.cause.events %}<a href="{{ url_of('event', event.split(' = ')[0]) }}">{{ event }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
         {% endif %}
         {% if row.lasted %}
             · {{ _(row.old_state) }} {{ _("lasted") }} {{ row.lasted }}
         {% endif %}
     </div>
-</a>
+</div>

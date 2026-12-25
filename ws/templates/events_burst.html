@@ -6,7 +6,7 @@
     <div class="events-head">
         <span class="is-size-7 has-text-grey" title="{{ burst.seconds }}">{{ burst.seconds }}</span>
         <span class="icon is-small" title="{{ _(burst.source) }}"><i class="ti {{ sources.get(burst.source, 'ti-point') }}"></i></span>
-        <span class="is-size-7">{% if burst.by %}'{{ burst.by }}'{% else %}{{ _(burst.source) }}{% endif %}</span>
+        <span class="is-size-7">{% if burst.by %}{% if url_of_source(burst.source, burst.by) %}<a href="{{ url_of_source(burst.source, burst.by) }}">'{{ burst.by }}'</a>{% else %}'{{ burst.by }}'{% endif %}{% else %}{{ _(burst.source) }}{% endif %}</span>
     </div>
     {% if burst.records | length == 1 %}
         {% set record = burst.records[0] %}

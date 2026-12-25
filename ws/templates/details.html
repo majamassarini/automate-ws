@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.3/css/bulma.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.30.0/dist/tabler-icons.min.css">
     <link rel="stylesheet" href="/static/homino.css?v=13">
-    <link rel="stylesheet" href="/static/changes.css?v=1">
+    <link rel="stylesheet" href="/static/changes.css?v=2">
     <link rel="stylesheet" href="/static/machine.css?v=1">
 
     <title>{{ appliance.name }}</title>
@@ -38,7 +38,7 @@
         {% set icons = {"protocol trigger": "ti-hand-finger", "schedule": "ti-clock"} %}
         {% macro sender_line(sender) %}
             <span class="icon is-small" title="{{ _(sender.kind) }}"><i class="ti {{ icons.get(sender.kind, 'ti-point') }}"></i></span>
-            <span>'{{ sender.name }}'</span>
+            <span>{% if url_of_source(sender.kind, sender.name) %}<a href="{{ url_of_source(sender.kind, sender.name) }}">'{{ sender.name }}'</a>{% else %}'{{ sender.name }}'{% endif %}</span>
             {% if sender.due %}<span class="tag is-info is-light">{{ _("next") }} {{ at(sender.due) }}</span>{% endif %}
             {% if sender.cancelled_when %}<span class="is-size-7 has-text-grey">{{ _("unless cancelled when " + sender.cancelled_when) }}</span>{% endif %}
         {% endmacro %}
@@ -87,7 +87,7 @@
                     <div class="machine-line">
                         <span class="icon is-small"><i class="ti ti-arrow-right"></i></span>
                         {% for to in way.to %}<span class="tag is-light">{{ _(to) }}</span>{% if not loop.last %}<span class="is-size-7">{{ _("or") }}</span>{% endif %}{% endfor %}
-                        <span class="is-size-7">{{ _("on") }} {{ way.event }}</span>
+                        <span class="is-size-7">{{ _("on") }} <a href="{{ url_of('event', way.event) }}">{{ way.event }}</a></span>
                     </div>
                     <div class="machine-senders">
                         {% for sender in way.senders %}
@@ -106,7 +106,7 @@
                     {% for said in each.events %}
                     <div class="machine-line is-size-7">
                         <a href="{{ each.why_url }}">{{ each.at }}</a>
-                        <span>{{ said.name }} {{ _("arrived") }}</span>
+                        <span><a href="{{ url_of('event', said.name) }}">{{ said.name }}</a> {{ _("arrived") }}</span>
                         {% if said.ignored_by %}<span class="has-text-grey">{{ _("but") }} {{ _(said.ignored_by) }} {{ _("doesn't react to it") }}</span>{% endif %}
                     </div>
                     {% endfor %}
@@ -128,7 +128,7 @@
                     <div class="column is-one-third">
                         <p class="has-text-weight-semibold">{{ _("Reacts to") }}</p>
                         {% for reacts in card.reacts_to %}
-                        <div class="{% if not reacts.sent %}has-text-danger{% endif %}">{{ reacts.event }}{% if not reacts.sent %} ✗ {{ _("nothing sends it") }}{% endif %}</div>
+                        <div class="{% if not reacts.sent %}has-text-danger{% endif %}"><a href="{{ url_of('event', reacts.event) }}">{{ reacts.event }}</a>{% if not reacts.sent %} ✗ {{ _("nothing sends it") }}{% endif %}</div>
                         {% else %}<div class="has-text-grey">{{ _("Nothing") }}</div>{% endfor %}
                     </div>
                     <div class="column is-one-third">
@@ -143,7 +143,7 @@
                     <div class="column is-one-third">
                         <p class="has-text-weight-semibold">{{ _("Ways out") }}</p>
                         {% for way in card.ways %}
-                        <div>→ {% for to in way.to %}{{ _(to) }}{% if not loop.last %} / {% endif %}{% endfor %} {{ _("on") }} {{ way.event }}
+                        <div>→ {% for to in way.to %}{{ _(to) }}{% if not loop.last %} / {% endif %}{% endfor %} {{ _("on") }} <a href="{{ url_of('event', way.event) }}">{{ way.event }}</a>
                             <span class="has-text-grey">{% if way.senders %}({{ way.senders | map(attribute="name") | join(", ") }}){% else %}<span class="has-text-danger">✗</span>{% endif %}</span>
                         </div>
                         {% else %}<div class="has-text-grey">{{ _("Nothing") }}</div>{% endfor %}
@@ -176,13 +176,13 @@
             <div class="box is-size-7">
                 {% for input in inputs %}
                 <div class="machine-input">
-                    <span class="tag is-light">{{ input.event }}</span>
+                    <a class="tag is-light" href="{{ url_of('event', input.event) }}">{{ input.event }}</a>
                     {% for sender in input.senders %}
                     <div class="machine-line machine-senders">
                         <span class="icon is-small" title="{{ _(sender.type) }}"><i class="ti {{ icons.get(sender.type, 'ti-point') }}"></i></span>
-                        <span>'{{ sender.name }}'</span>
+                        <span>{% if url_of_source(sender.type, sender.name) %}<a href="{{ url_of_source(sender.type, sender.name) }}">'{{ sender.name }}'</a>{% else %}'{{ sender.name }}'{% endif %}</span>
                         <span class="tag is-white">{{ _(sender.kind) if sender.type == "schedule" else sender.kind }}</span>
-                        {% for detail in sender.details %}<span>{{ _(detail.label) }}: {{ detail.value }}</span>{% endfor %}
+                        {% for detail in sender.details %}<span>{{ _(detail.label) }}: {{ _(detail.value) }}</span>{% endfor %}
                         <span class="has-text-grey">{{ sender.source }}</span>
                     </div>
                     {% endfor %}
@@ -201,7 +201,7 @@
             <div class="box is-size-7">
                 {% for output in outputs %}
                 <div class="machine-line">
-                    <span class="has-text-weight-semibold">'{{ output.performer }}'</span>
+                    <a class="has-text-weight-semibold" href="{{ url_of('performer', output.performer) }}">'{{ output.performer }}'</a>
                     {% for command in output.commands %}<span class="tag is-light">{{ command }}</span>{% endfor %}
                 </div>
                 {% else %}

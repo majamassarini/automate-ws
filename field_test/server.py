@@ -19,6 +19,8 @@ Default credentials (from ws/authorization.py):
 """
 
 import asyncio
+import datetime
+import json
 import logging
 import os
 import time
@@ -39,6 +41,11 @@ sys.path.insert(0, str(ROOT))
 import ws  # noqa: E402 — must come after sys.path update
 import ws.changes  # noqa: E402
 import ws.events  # noqa: E402
+import ws.links  # noqa: E402
+import ws.pending  # noqa: E402
+from home.pending import Delivery, Pending, Run, Timer  # noqa: E402
+from home.pending import Event as Planned  # noqa: E402
+from home.redis.pending import key_of  # noqa: E402
 from home.record import (  # noqa: E402
     Armed,
     Event,
@@ -246,6 +253,44 @@ def demo_morning(now):
     return sorted(found, key=lambda record: record.time)
 
 
+def demo_pending(now):
+    """What a brain would have pending: the next morning alarm, and the
+    zone light's timer."""
+    on = Delivery([Planned(FORCED + "On", None)], "notify", "fires")
+    off = Delivery([Planned(FORCED + "Off", None)], "notify", "fires")
+    tomorrow = datetime.datetime.fromtimestamp(now) + datetime.timedelta(
+        days=1
+    )
+    alarm = tomorrow.replace(hour=7, minute=30, second=0).timestamp()
+    return Pending(
+        "brain",
+        now,
+        [
+            Timer(
+                "auto off after 30 min",
+                "state.entering.delay",
+                "zone light commands",
+                "zone light",
+                now + 1200,
+                [off],
+                "exiting",
+                None,
+            )
+        ],
+        [
+            Run(
+                "morning alarm",
+                "cron",
+                light + " commands",
+                light,
+                alarm,
+                [on],
+            )
+            for light in ("simple light", "zone light")
+        ],
+    )
+
+
 async def demo_live(records):
     """A new reading every few seconds, a light switched now and then."""
     state = "Off"
@@ -305,11 +350,15 @@ async def make_app() -> web.Application:
 
     # The Changes page: made-up records in an in-memory Redis, loaded and
     # followed as the brain's would be, and a new one every few seconds.
-    records = Records(Memory().client(), 7 * 86400)
+    client = Memory().client()
+    records = Records(client, 7 * 86400)
     now = time.time()
     for record in demo_morning(now):
         await records.write(record)
     resources.records = records
+    # what the brain has pending: the next morning alarm, and a timer
+    await client.set(key_of("brain"), json.dumps(demo_pending(now).to_dict()))
+    resources.pending = ws.pending.Plans(client, "brain")
     live = ws.events.Live(records, websocket_handler.on_burst)
     follower = ws.changes.Follower(
         records,
@@ -347,6 +396,7 @@ async def make_app() -> web.Application:
     aiohttp_jinja2.get_env(app).globals["loki_base_url"] = loki_base
     aiohttp_jinja2.get_env(app).globals["loki_datasource_uid"] = loki_uid
     aiohttp_jinja2.get_env(app).globals["make_loki_url"] = make_loki_url
+    ws.links.install(aiohttp_jinja2.get_env(app))
 
     return app
 

@@ -1,0 +1,29 @@
+{% extends "resource_page.html" %}
+{% import "wired_macros.html" as w with context %}
+{% block title %}{{ query }}{% endblock %}
+{% block content %}
+<p class="is-size-7 has-text-grey mt-4">{{ _("Event") }}</p>
+<h1 class="title is-4">{{ query }}</h1>
+{% for found in events %}
+<section class="machine-section event-section">
+    <h2 class="title is-6">{{ found.name }}</h2>
+    {% for each in found.receivers %}
+    {% set receiver = each.receiver %}
+    <div class="box">
+        <div class="machine-line mb-2">{{ w.link("appliance", receiver.appliance) }} <span class="tag is-white">{{ receiver.type }}</span></div>
+        <p class="is-size-7 has-text-weight-semibold">{{ _("Sent by") }}</p>
+        {% for sender in each.senders %}{{ w.sender(sender) }}{% endfor %}
+        <p class="is-size-7 has-text-weight-semibold mt-2">{{ _("What it does, by state") }}</p>
+        {% for in_state in receiver.states %}
+        <div class="machine-line is-size-7{% if in_state.current %} has-text-weight-semibold{% endif %}">
+            <span class="tag is-light">{{ _(in_state.state) }}</span>{% if in_state.current %}<span class="tag is-info is-light">{{ _("now") }}</span>{% endif %}
+            {{ w.effect(in_state.effect) }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endfor %}
+</section>
+{% else %}
+<p class="has-text-grey">{{ _("Nothing sends an event named so") }}</p>
+{% endfor %}
+{% endblock %}

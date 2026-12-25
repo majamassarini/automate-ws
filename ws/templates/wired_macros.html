@@ -1,0 +1,59 @@
+{# links to the resources a page names, and how it shows them #}
+{% macro link(kind, name) -%}
+<a href="{{ url_of(kind, name) }}">{{ name }}</a>
+{%- endmacro %}
+
+{% macro event(name, label) -%}
+<a class="tag is-light" href="{{ url_of('event', name) }}">{{ label }}</a>
+{%- endmacro %}
+
+{% macro effect(found) -%}
+{% if found.kind == "changes" %}<span class="tag is-info is-light">→ {% for to in found.to %}{{ _(to) }}{% if not loop.last %} / {% endif %}{% endfor %}</span>
+{% elif found.kind == "reacts" %}<span class="is-size-7">{{ _("reacts, stays") }}</span>
+{% elif found.kind == "keeps" %}<span class="is-size-7 has-text-grey">{{ _("keeps it") }}</span>
+{% elif found.kind == "nothing" %}<span class="is-size-7 has-text-danger">{{ _("does nothing") }}</span>
+{% else %}<span class="is-size-7 has-text-grey">?</span>{% endif %}
+{%- endmacro %}
+
+{% macro sender(found) -%}
+{% set icons = {"protocol trigger": "ti-hand-finger", "schedule": "ti-clock"} %}
+<div class="machine-line is-size-7 mb-1">
+    <span class="icon is-small" title="{{ _(found.type) }}"><i class="ti {{ icons.get(found.type, 'ti-point') }}"></i></span>
+    {{ link("schedule" if found.type == "schedule" else "performer", found.name) }}
+    <span class="tag is-white">{{ _(found.kind) if found.type == "schedule" else found.kind }}</span>
+    {% for detail in found.details %}<span>{{ _(detail.label) }}: {{ _(detail.value) }}</span>{% endfor %}
+    {% for name in found.events %}{{ event(name, name) }}{% endfor %}
+    <span class="has-text-grey">{{ found.source }}</span>
+</div>
+{%- endmacro %}
+
+{% macro reach(found) -%}
+<div class="machine-way">
+    <div class="machine-line">
+        {{ link("appliance", found.appliance) }}
+        {% if found.state %}<span class="tag is-light">{{ _(found.state) }}</span>{% endif %}
+        <span class="is-size-7 has-text-grey">{{ _("through") }}</span> {{ link("performer", found.performer) }}
+        {% if found.through and found.through != found.performer %}<span class="is-size-7 has-text-grey">{{ _("in") }}</span> {{ link("group", found.through) }}{% endif %}
+        {% if found.action != "notify" %}<span class="tag is-warning is-light">{{ _(found.action) }}</span>{% endif %}
+    </div>
+    <div class="machine-senders">
+        {% for sent in found.sent %}
+        <div class="machine-line is-size-7">
+            {{ event(sent.name, sent.short) }}{% if sent.value %} = {{ sent.value }}{% endif %}
+            {{ effect(sent.effect) }}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{%- endmacro %}
+
+{% macro recent(records) -%}
+{% for record in records %}
+<div class="box mb-2 is-size-7">
+    <span class="has-text-grey">{{ record.seconds }}</span>
+    {% include "events_record.html" %}
+</div>
+{% else %}
+<p class="is-size-7 has-text-grey">{{ _("Nothing in the last day") }}</p>
+{% endfor %}
+{%- endmacro %}
