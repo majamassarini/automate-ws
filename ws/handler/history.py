@@ -4,7 +4,9 @@ from typing import Optional
 import aiohttp_jinja2
 from home.scheduler.trigger.protocol import Trigger as _ProtocolTrigger
 from home.scheduler.trigger.state import Trigger as _StateTrigger
-from ws.handler.details import Handler as Parent, _event_display, _event_str
+from ws.handler.details import Handler as Parent
+from ws.handler.schedule import event_display as _event_display
+from ws.handler.schedule import event_str as _event_str
 from ws.handler.event import registry
 from ws.i18n import make_format_ts, make_translator
 

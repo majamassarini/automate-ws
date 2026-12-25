@@ -303,3 +303,18 @@ class TestTranslatedPages(MyHomeTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestScheduleDetailsTranslated(unittest.TestCase):
+    def test_every_label_and_fixed_value_has_an_italian_translation(self):
+        from ws.handler import schedule
+        from ws.i18n import _IT
+
+        shown = (
+            set(schedule.KINDS.values())
+            | set(schedule.FIELD_LABELS.values())
+            | {label for _, label in schedule.NAMING_FIELDS}
+            | set(schedule.CANCELLED.values())
+            | {"Cancelled", "Timeout", "from state duration"}
+        )
+        self.assertEqual([], sorted(w for w in shown if w not in _IT))
