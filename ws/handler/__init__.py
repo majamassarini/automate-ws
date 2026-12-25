@@ -162,7 +162,6 @@ from ws.handler import (
     appliance,
     event,
     websocket,
-    history,
     details,
     login,
     logout,

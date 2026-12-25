@@ -26,7 +26,6 @@ def setup(app, resources, websocket_handler):
     send_to_selected_handler = handler.appliance.send_to_selected.Handler(
         resources
     )
-    history_handler = handler.history.Handler(resources)
     details_handler = handler.details.Handler(resources)
     login_handler = handler.login.Handler(resources)
     logout_handler = handler.logout.Handler(resources)
@@ -68,7 +67,8 @@ def setup(app, resources, websocket_handler):
             web.post(apply_to_others_regexp, apply_to_others_handler.post),
             web.get(send_modal_regexp, send_modal_handler.get),
             web.post(send_to_selected_regexp, send_to_selected_handler.post),
-            web.get(history_regexp, history_handler.get),
+            # the history page became a section of the details page
+            web.get(history_regexp, details_handler.get_history),
             web.get(details_regexp, details_handler.get),
         ]
     )

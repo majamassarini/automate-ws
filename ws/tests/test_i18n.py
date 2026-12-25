@@ -272,21 +272,19 @@ class TestTranslatedPages(MyHomeTestCase):
         text = await r.text()
         self.assertIn("Collezioni", text)  # breadcrumb
 
-    # -- History page --
+    # -- Appliance page, around its state machine --
 
-    async def test_history_english(self):
-        r = await self._get("/appliance/simple%20light/history", "en")
+    async def test_details_english(self):
+        r = await self._get("/appliance/simple%20light/details", "en")
         self.assertEqual(r.status, 200)
         text = await r.text()
-        self.assertIn("Today", text)
-        self.assertIn("Yesterday", text)
+        self.assertIn("What can happen next", text)
 
-    async def test_history_italian(self):
-        r = await self._get("/appliance/simple%20light/history", "it")
+    async def test_details_italian(self):
+        r = await self._get("/appliance/simple%20light/details", "it")
         self.assertEqual(r.status, 200)
         text = await r.text()
-        self.assertIn("Oggi", text)
-        self.assertIn("Ieri", text)
+        self.assertIn("Cosa può succedere", text)
 
     # -- lang attribute on <html> --
 
@@ -384,4 +382,34 @@ class TestWhyPageTranslated(unittest.TestCase):
             text = (templates / name).read_text()
             shown.update(re.findall(r"_\(\"([^\"]+)\"\)", text))
             shown.update(re.findall(r"_\('([^']+)'\)", text))
+        self.assertEqual([], sorted(w for w in shown if w not in _IT))
+
+
+class TestAppliancePageTranslated(unittest.TestCase):
+    def test_every_string_of_the_appliance_page_has_an_italian_translation(
+        self,
+    ):
+        import pathlib
+        import re
+
+        from ws.handler.schedule import FIELD_LABELS, KINDS
+        from ws.i18n import _IT
+
+        templates = (
+            pathlib.Path(__file__).resolve().parent.parent / "templates"
+        )
+        text = (templates / "details.html").read_text()
+        shown = set(re.findall(r"_\(\"([^\"]+)\"\)", text))
+        shown.update(re.findall(r"_\('([^']+)'\)", text))
+        # put together in the template, or shown from the schedules
+        shown.update(
+            {
+                "unless cancelled when exiting",
+                "unless cancelled when entering",
+                "protocol trigger",
+                "schedule",
+            }
+        )
+        shown.update(KINDS.values())
+        shown.update(FIELD_LABELS.values())
         self.assertEqual([], sorted(w for w in shown if w not in _IT))

@@ -1,4 +1,4 @@
-"""The schedules the details page shows for an appliance: their kind and
+"""The schedules the appliance page shows among its inputs: their kind and
 detail entries, read from the brain's graph (:mod:`home.explain.flow`).
 
 The test configuration (``ws/tests/project``) schedules one scheduler
@@ -15,23 +15,16 @@ from home.explain import flow
 from home.scheduler.delivery import Delivery, When
 
 from ws.handler import schedule
-from ws.handler.details import Handler
 from ws.tests.testcase import Resources
 
 
 def setUpModule():  # noqa: N802
-    global _entries, _reactive
+    global _entries
     resources = Resources(None, None, "ws", "brain")
-    handler = Handler(resources)
-    (zone_light,) = [
-        a
-        for collection in resources.appliances.values()
-        for a in collection
-        if a.name == "zone light"
-    ]
-    reactive, scheduled = handler.get_scheduler_triggers(zone_light)
-    _reactive = [e["name"] for e in reactive]
-    _entries = {e["name"]: e for e in reactive + scheduled}
+    sent = resources.brain_graph().to("zone light")
+    _entries = {
+        e["name"]: e for e in schedule.senders(sent) if e["type"] == "schedule"
+    }
 
 
 SUN = [("Elevation", "280 m"), ("Latitude", "45.2"), ("Longitude", "13.2")]
@@ -209,17 +202,6 @@ class TestEverySchedule(unittest.TestCase):
                     details,
                     [(d["label"], d["value"]) for d in entry["details"]],
                 )
-
-    def test_each_entry_keeps_its_scheduler_trigger(self):
-        # the history page asks it when it could have fired
-        for name, entry in _entries.items():
-            with self.subTest(name):
-                self.assertIsNotNone(entry["_trigger"])
-
-    def test_schedules_reacting_to_the_appliance_come_first(self):
-        self.assertIn("entering on", _reactive)
-        self.assertIn("reacts to sensor", _reactive)
-        self.assertNotIn("morning alarm", _reactive)
 
 
 FORCED = "home.appliance.light.event.forced.event.Event."

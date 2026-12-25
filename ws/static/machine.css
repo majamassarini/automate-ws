@@ -1,0 +1,22 @@
+.machine-section {
+    margin-bottom: 1.5rem;
+}
+.machine-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+.machine-way, .machine-input {
+    margin-bottom: 0.6rem;
+}
+.machine-senders {
+    margin-left: 1.5rem;
+}
+.machine-card.is-current {
+    border-left: 3px solid var(--bulma-info);
+}
+.machine-diagram {
+    background: none;
+    overflow-x: auto;
+}

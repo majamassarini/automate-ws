@@ -40,6 +40,21 @@ def local_day(time: float) -> datetime.date:
     return datetime.date.fromtimestamp(time)
 
 
+def duration(seconds: float) -> str:
+    """How long, short: ``"45s"``, ``"3m 20s"``, ``"2h 5m"``, ``"1d 3h"``."""
+    s = int(seconds)
+    if s < 60:
+        return f"{s}s"
+    m, s = divmod(s, 60)
+    if m < 60:
+        return f"{m}m {s}s" if s else f"{m}m"
+    h, m = divmod(m, 60)
+    if h < 24:
+        return f"{h}h {m}m" if m else f"{h}h"
+    d, h = divmod(h, 24)
+    return f"{d}d {h}h" if h else f"{d}d"
+
+
 def order(id: str) -> Tuple[int, int]:
     """A record's id as numbers, to sort by: ``<milliseconds>-<sequence>``."""
     milliseconds, _, sequence = id.partition("-")
@@ -291,6 +306,16 @@ class Feed(object):
     def newest(self, count: int) -> List[Row]:
         """The newest rows, newest first."""
         return list(reversed(self._rows[-count:]))
+
+    def changes_of(self, appliance: str, count: int) -> List[StateChange]:
+        """The appliance's newest changes of state, newest first."""
+        found: List[StateChange] = []
+        for row in reversed(self._rows):
+            if isinstance(row, StateChange) and row.kind.name == appliance:
+                found.append(row)
+                if len(found) == count:
+                    break
+        return found
 
     def before(self, id: str, count: int) -> List[Row]:
         """The rows older than the record with that id, newest first."""

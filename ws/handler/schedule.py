@@ -175,41 +175,59 @@ def timing_details(timing: flow.Timing) -> List[Dict[str, str]]:
     return details
 
 
-class Entry:
-    """One schedule sending to the appliance: its deliveries, merged."""
+def senders(sent: List[flow.Flow]) -> List[Dict[str, Any]]:
+    """Who sends these deliveries to an appliance, as the page shows them,
+    once each, in order:
 
-    def __init__(self, schedule: Schedule, trigger: Any):
-        self.schedule = schedule
-        self.trigger = trigger
-        self.performers: List[str] = []
-        self.events: List[Any] = []
-        self.details = naming_details(schedule)
+    - a performer's protocol trigger: ``type`` "protocol trigger", the
+      performer's ``name``, its tag and addresses in ``kind``;
+    - a schedule: ``type`` "schedule", its ``name``, the label of its
+      type in ``kind``, and its ``details``: the performers it names and
+      when it delivers.
 
-    def add(self, sent: flow.Flow) -> None:
-        """Add one of its deliveries to one of the appliance's
-        performers."""
-        sender = sent.sender
-        assert isinstance(sender, flow.ScheduleSending)
-        if sent.performer.name not in self.performers:
-            self.performers.append(sent.performer.name)
-        names = [event_str(event) for event in self.events]
-        for event in sent.events:
-            if event_str(event) not in names:
-                names.append(event_str(event))
-                self.events.append(event)
-        for detail in timing_details(sender.timing()):
-            if detail not in self.details:
-                self.details.append(detail)
-
-    def to_dict(self, own: List[str]) -> Dict[str, Any]:
-        """The entry the page renders, with the appliance's performers in
-        their order."""
-        return {
-            "name": self.schedule.name,
-            "kind": KINDS.get(self.schedule.type, self.schedule.type),
-            "performers": [p for p in own if p in self.performers],
-            "events": [event_str(e) for e in self.events],
-            "event_displays": [event_display(e) for e in self.events],
-            "details": self.details,
-            "_trigger": self.trigger,
-        }
+    Each with the ``events`` it sends and where it's written (``source``).
+    A schedule's deliveries (one per protocol trigger it's built for, a
+    timer's later events) are merged.
+    """
+    found: Dict[Any, Dict[str, Any]] = {}
+    for each in sent:
+        sender = each.sender
+        if isinstance(sender, flow.ProtocolSending):
+            key: Any = (
+                "protocol trigger",
+                sender.performer.name,
+                sender.what(),
+            )
+            entry = found.setdefault(
+                key,
+                {
+                    "type": "protocol trigger",
+                    "name": sender.performer.name,
+                    "kind": sender.what(),
+                    "details": [],
+                    "events": [],
+                    "source": sender.source,
+                },
+            )
+        else:
+            key = ("schedule", sender.schedule.name)
+            entry = found.setdefault(
+                key,
+                {
+                    "type": "schedule",
+                    "name": sender.schedule.name,
+                    "kind": KINDS.get(
+                        sender.schedule.type, sender.schedule.type
+                    ),
+                    "details": naming_details(sender.schedule),
+                    "events": [],
+                    "source": sender.source,
+                },
+            )
+            for detail in timing_details(sender.timing()):
+                if detail not in entry["details"]:
+                    entry["details"].append(detail)
+        for event in each.events:
+            if event_str(event) not in entry["events"]:
+                entry["events"].append(event_str(event))
+    return list(found.values())

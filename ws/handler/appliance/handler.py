@@ -66,9 +66,6 @@ class Handler(Parent):
         collection_url = request.app.router["collection"].url_for(
             name=collection
         )
-        history_url = request.app.router["history"].url_for(
-            name=appliance.name
-        )
         details_url = request.app.router["details"].url_for(
             name=appliance.name
         )
@@ -103,7 +100,8 @@ class Handler(Parent):
             ),
             "event_beans": self.get_event_beans(appliance),
             "collection_url": collection_url,
-            "history_url": history_url,
+            # the history is a section of the details page
+            "history_url": str(details_url) + "#history",
             "details_url": details_url,
             "collection": collection,
             "oob": False,
