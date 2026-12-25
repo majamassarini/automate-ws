@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """An appliance around its state machine (homino#208).
 
 What the appliance page shows, from the configuration, its type's

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The What's next page: the timers the brain has armed and the next runs
 of its time schedules, from what it publishes (homino#203, homino#210),
 live as they're armed, fired and cancelled."""

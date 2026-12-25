@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2021 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The appliance page around its state machine (homino#208): now, what
 can happen next, the state machine, every attribute, the inputs and the
 outputs, the history of its states, and the events it keeps.

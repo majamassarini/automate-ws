@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The pages of performers, groups, schedules and events, linked to each
 other wherever a page names one (homino#209)."""
 

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The pages of performers, groups, schedules and events (homino#209),
 from the configuration (:mod:`home.configuration.wiring`), the brain's
 graph of deliveries (:mod:`home.explain.flow`) and the types' contracts.

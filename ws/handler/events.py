@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The Events page: every delivery and what each event did (homino#206).
 It reads ``records:deliveries`` for the time range a page asks for
 (:mod:`ws.events`); new deliveries arrive through the websocket."""

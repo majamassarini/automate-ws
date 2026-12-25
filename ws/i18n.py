@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Lightweight i18n support for automate-ws.
 
 Language is determined once per request from the Accept-Language header.

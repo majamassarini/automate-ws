@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The schedules the appliance page shows among its inputs: their kind and
 detail entries, read from the brain's graph (:mod:`home.explain.flow`).
 

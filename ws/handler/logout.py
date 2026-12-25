@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2021 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 from aiohttp import web
 
 from aiohttp_security import forget, check_authorized

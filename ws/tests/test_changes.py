@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The Changes page (homino#205): its feed of the brain's records
 (:mod:`ws.changes`), the follower filling it from Redis, and the page."""
 

@@ -42,3 +42,15 @@ export LOKI_DATASOURCE_UID=P8E80F9AEF21F6940
 
 When `loki_base_url` is not set, the Logs link is hidden.
 If `loki_datasource_uid` is omitted, Grafana will try to resolve the Loki datasource by name.
+
+## Contributing
+
+Pull requests are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) first: contributors accept the [Contributor License Agreement](https://github.com/majamassarini/automate-home/blob/main/CLA.md) once, by ticking a box in their first pull request.
+
+## License
+
+automate-ws is free software, licensed under the GNU Affero General Public License v3 (`AGPL-3.0-only`, see [COPYING](COPYING)). If you run a modified version for other people, for example as a service, you must offer them its source code. Versions published before this change keep their earlier license (MIT).
+
+It is also available under a **commercial license**, for those who can't meet the AGPL's terms: contact the maintainer, Maja Massarini, through a GitHub issue.
+
+The project follows the [REUSE](https://reuse.software) specification: every Python file starts with an SPDX header with the year it was created, and `REUSE.toml` covers the files that can't carry one.

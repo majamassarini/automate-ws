@@ -16,3 +16,8 @@ repos:
     hooks:
       - id: mypy
         additional_dependencies: [types-requests, types-redis, types-tzlocal]
+
+  - repo: https://github.com/fsfe/reuse-tool
+    rev: v6.3.0
+    hooks:
+      - id: reuse-lint-file

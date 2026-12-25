@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Regression tests for _event_class() and the action endpoints.
 
 Before commit a5efa1e, the toggle (enable/disable) and send-modal

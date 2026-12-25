@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Why a record happened, and what it caused (homino#207).
 
 Each record (:class:`home.record.Record`) names the record that led to it

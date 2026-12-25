@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The Why page of one record: the chain of causes, what it did, and
 what it caused (homino#207)."""
 

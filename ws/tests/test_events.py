@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The Events page (homino#206): every delivery, each event's outcome,
 filters that combine, bursts collapsed, live with a pause."""
 

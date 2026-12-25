@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """What the brain has pending: its timers and the next runs of its time
 schedules, as it publishes them in ``pending:<node>`` (homino#203,
 :mod:`home.redis.pending`)."""

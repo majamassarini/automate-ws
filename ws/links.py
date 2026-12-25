@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Every resource a page names is a link (homino#209): the URL of each
 kind of resource, by its name. Templates call it as ``url_of``."""
 
