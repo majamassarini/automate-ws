@@ -356,7 +356,7 @@ async def make_app() -> web.Application:
     app["credentials"] = brain_policy.credentials
 
     # Fixture appliances from ws/tests/project/
-    resources = Resources(None, None, "ws", "brain")
+    resources = Resources("ws", "brain")
 
     websocket_handler = ws.handler.websocket.Handler(resources)
     on_redis_msg = ws.OnRedisMsg(websocket_handler, resources)

@@ -29,7 +29,7 @@ EVENING = datetime.datetime(2026, 12, 25, 21, 30).timestamp()
 
 def setUpModule():  # noqa: N802
     global _resources
-    _resources = Resources(None, None, "ws", "brain")
+    _resources = Resources("ws", "brain")
 
 
 def delivered(at, appliance, old, new, source, events_):

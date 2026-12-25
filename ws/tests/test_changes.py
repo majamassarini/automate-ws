@@ -31,7 +31,7 @@ MORNING = datetime.datetime(2026, 12, 25, 7, 15).timestamp()
 
 def setUpModule():  # noqa: N802
     global _resources
-    _resources = Resources(None, None, "ws", "brain")
+    _resources = Resources("ws", "brain")
 
 
 def a_feed():

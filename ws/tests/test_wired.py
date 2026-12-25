@@ -22,7 +22,7 @@ FORCED = "home.appliance.light.event.forced.Event."
 
 def setUpModule():  # noqa: N802
     global _resources
-    _resources = Resources(None, None, "ws", "brain")
+    _resources = Resources("ws", "brain")
 
 
 class TestLinks(unittest.TestCase):

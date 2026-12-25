@@ -23,7 +23,7 @@ from ws.tests.testcase import Resources
 
 def setUpModule():  # noqa: N802
     global _entries
-    resources = Resources(None, None, "ws", "brain")
+    resources = Resources("ws", "brain")
     sent = resources.brain_graph().to("zone light")
     _entries = {
         e["name"]: e for e in schedule.senders(sent) if e["type"] == "schedule"

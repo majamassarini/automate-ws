@@ -29,7 +29,7 @@ LATER = "zone light off later"
 
 def setUpModule():  # noqa: N802
     global _resources
-    _resources = Resources(None, None, "ws", "brain")
+    _resources = Resources("ws", "brain")
 
 
 def record(
