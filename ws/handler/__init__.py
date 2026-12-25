@@ -155,6 +155,7 @@ class Handler:
 
 from ws.handler import (
     changes,
+    events,
     collections,
     collection,
     appliance,

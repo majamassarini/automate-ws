@@ -24,6 +24,7 @@ import home
 import home.redis.records
 import ws
 import ws.changes
+import ws.events
 
 sys.path.append("..")
 
@@ -59,10 +60,8 @@ class Resources(home.builder.listener.BrainResources):
         )
         self.websockets = []
         # the Changes page's rows, from the brain's records (homino#205)
-        self.feed = ws.changes.Feed(
-            ws.changes.Kinds(lambda: self.configuration),
-            ws.changes.local_day,
-        )
+        self.kinds = ws.changes.Kinds(lambda: self.configuration)
+        self.feed = ws.changes.Feed(self.kinds, ws.changes.local_day)
 
 
 def make_loki_url(base_url, name_filter=None, datasource_uid=None):
@@ -189,6 +188,8 @@ if __name__ == "__main__":
             86400.0,
             websocket_handler.on_change,
         )
+        resources.records = records
+        live = ws.events.Live(records, websocket_handler.on_burst)
         following: List[asyncio.Task] = []
 
         async def on_loaded(loaded: Resources) -> None:
@@ -200,10 +201,12 @@ if __name__ == "__main__":
             await websocket_handler.reload()
             # once: the feed follows the records whatever the revision
             if not following:
+                loop = asyncio.get_running_loop()
                 following.append(
-                    asyncio.get_running_loop().create_task(
-                        follower.run(time.time()), name="changes"
-                    )
+                    loop.create_task(follower.run(time.time()), name="changes")
+                )
+                following.append(
+                    loop.create_task(live.run(time.time()), name="events")
                 )
 
         await resources.start(on_loaded)

@@ -341,3 +341,28 @@ class TestChangesPageTranslated(unittest.TestCase):
             shown.update(re.findall(r"_\(\"([^\"]+)\"\)", text))
             shown.update(re.findall(r"_\('([^']+)'\)", text))
         self.assertEqual([], sorted(w for w in shown if w not in _IT))
+
+
+class TestEventsPageTranslated(unittest.TestCase):
+    def test_every_string_of_the_events_page_has_an_italian_translation(self):
+        import pathlib
+        import re
+
+        from ws.handler.events import OUTCOMES, RANGES, SOURCES
+        from ws.i18n import _IT
+
+        templates = (
+            pathlib.Path(__file__).resolve().parent.parent / "templates"
+        )
+        shown = set(RANGES.values()) | set(SOURCES) | set(OUTCOMES)
+        for name in (
+            "events.html",
+            "events_list.html",
+            "events_record.html",
+            "events_burst.html",
+        ):
+            text = (templates / name).read_text()
+            shown.update(re.findall(r"_\(\"([^\"]+)\"\)", text))
+            shown.update(re.findall(r"_\('([^']+)'\)", text))
+        shown -= {"label"}
+        self.assertEqual([], sorted(w for w in shown if w not in _IT))

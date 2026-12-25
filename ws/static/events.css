@@ -1,0 +1,17 @@
+.events-head, .events-record {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+.events-record {
+    margin-top: 0.25rem;
+}
+.events-event {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+.events-hidden {
+    display: none !important;
+}

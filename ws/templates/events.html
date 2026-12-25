@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}" data-theme="auto">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.3/css/bulma.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.30.0/dist/tabler-icons.min.css">
+    <link rel="stylesheet" href="/static/homino.css?v=13">
+    <link rel="stylesheet" href="/static/events.css?v=1">
+
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script type="text/javascript" src="/static/homino.js?v=5"></script>
+    <script type="text/javascript" src="/static/events.js?v=1"></script>
+    <title>{{ _("Events") }}</title>
+</head>
+
+<body>
+<section class="section">
+    <div class="container">
+
+        {% include "navbar.html" %}
+
+        <form id="events-form" class="mb-4"
+              hx-get="/events/list" hx-target="#events-list" hx-swap="innerHTML"
+              hx-trigger="change, keyup changed delay:400ms from:.events-typed">
+            <div class="field is-grouped is-grouped-multiline">
+                <div class="control">
+                    <div class="select is-small">
+                        <select name="range" id="events-range" aria-label="{{ _('Time') }}">
+                            {% for range, label in ranges.items() %}
+                            <option value="{{ range }}">{{ _(label) }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="control events-custom">
+                    <input class="input is-small" type="datetime-local" name="start" aria-label="{{ _('From') }}">
+                </div>
+                <div class="control events-custom">
+                    <input class="input is-small" type="datetime-local" name="end" aria-label="{{ _('To') }}">
+                </div>
+                <div class="control">
+                    <div class="select is-small">
+                        <select name="collection" aria-label="{{ _('Collection') }}">
+                            <option value="">{{ _("All collections") }}</option>
+                            {% for collection in collections %}
+                            <option value="{{ collection }}">{{ _(collection) }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="control">
+                    <div class="select is-small">
+                        <select name="appliance" aria-label="{{ _('Appliance') }}">
+                            <option value="">{{ _("All appliances") }}</option>
+                            {% for appliance in appliances %}
+                            <option value="{{ appliance }}">{{ appliance }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="control">
+                    <div class="select is-small">
+                        <select name="source" aria-label="{{ _('Source') }}">
+                            <option value="">{{ _("All sources") }}</option>
+                            {% for source in sources %}
+                            <option value="{{ source }}">{{ _(source) }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="control">
+                    <div class="select is-small">
+                        <select name="outcome" aria-label="{{ _('Outcome') }}">
+                            <option value="">{{ _("All outcomes") }}</option>
+                            {% for outcome in outcomes %}
+                            <option value="{{ outcome }}">{{ _(outcome) }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="control">
+                    <input class="input is-small events-typed" type="text" name="event"
+                           placeholder="{{ _('Event') }}" aria-label="{{ _('Event') }}">
+                </div>
+                <div class="control">
+                    <input class="input is-small events-typed" type="search" name="text"
+                           placeholder="{{ _('Search') }}" aria-label="{{ _('Search') }}">
+                </div>
+                <div class="control">
+                    <button type="button" class="button is-small" id="events-pause">
+                        <span class="icon"><i class="ti ti-player-pause"></i></span>
+                        <span id="events-pause-label" data-pause="{{ _('Pause') }}" data-resume="{{ _('Resume') }}">{{ _("Pause") }}</span>
+                        <span class="tag is-warning ml-2 is-hidden" id="events-held"></span>
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <div id="events-list">
+            {% include "events_list.html" %}
+        </div>
+
+    </div>
+</section>
+</body>
+</html>

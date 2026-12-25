@@ -38,6 +38,7 @@ sys.path.insert(0, str(ROOT))
 
 import ws  # noqa: E402 — must come after sys.path update
 import ws.changes  # noqa: E402
+import ws.events  # noqa: E402
 from home.record import (  # noqa: E402
     Event,
     Outcome,
@@ -82,9 +83,13 @@ def _reading(at, appliance, value, unit):
         at,
         appliance,
         "",
-        "{:g} {}".format(value, unit),
+        "{:g} {}".format(round(value, 1), unit),
         ProtocolTrigger(appliance + " triggers", "value", "knx"),
-        [Event("sensor.event", str(value), Outcome.STORED)],
+        [
+            Event(
+                "sensor.event", "{:g}".format(round(value, 1)), Outcome.STORED
+            )
+        ],
     )
 
 
@@ -99,6 +104,37 @@ def demo_morning(now):
         )
         found.append(_reading(at + 1, "luxmeter", 200 + minutes * 5, "lux"))
     evening = Schedule("evening", "cron", "simple light commands")
+    # a scene: one schedule to three lights at once, a burst
+    for number, light in enumerate(
+        ("zone light", "hue light", "presence light")
+    ):
+        found.append(
+            _change(
+                now - 1800 + 30 + number * 0.05,
+                light,
+                "Off",
+                "Forced On",
+                Schedule("scene evening", "cron", light + " commands"),
+                [Event(FORCED + "On", None, Outcome.CHANGED)],
+            )
+        )
+    # a press the state ignores
+    found.append(
+        Record(
+            id_at(now - 600 + 30),
+            now - 600 + 30,
+            "simple light",
+            ProtocolTrigger("simple light triggers", "enable", "knx"),
+            "Off",
+            "Off",
+            [Event("home.event.enable.Event.On", None, Outcome.IGNORED)],
+            False,
+            None,
+            [],
+            [],
+            [],
+        )
+    )
     found.extend(
         [
             _change(
@@ -209,6 +245,8 @@ async def make_app() -> web.Application:
     now = time.time()
     for record in demo_morning(now):
         await records.write(record)
+    resources.records = records
+    live = ws.events.Live(records, websocket_handler.on_burst)
     follower = ws.changes.Follower(
         records,
         resources.feed,
@@ -221,6 +259,7 @@ async def make_app() -> web.Application:
         application["demo"] = [
             asyncio.get_running_loop().create_task(follower.run(time.time())),
             asyncio.get_running_loop().create_task(demo_live(records)),
+            asyncio.get_running_loop().create_task(live.run(time.time())),
         ]
 
     async def stop_demo(application: web.Application) -> None:

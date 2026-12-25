@@ -6,6 +6,8 @@ function toggleModal(id) {
     function applyOOBSwap(el) {
         var oob = el.getAttribute('hx-swap-oob');
         if (!oob) return;
+        // a page may hold it back, e.g. the Events page while paused
+        if (window.hominoHold && window.hominoHold(el)) return;
         var clone = el.cloneNode(true);
         clone.removeAttribute('hx-swap-oob');
         if (oob === 'true' || oob === 'outerHTML') {
@@ -31,6 +33,13 @@ function toggleModal(id) {
             }
         }
     }
+
+    window.hominoApply = function (el) {
+        var hold = window.hominoHold;
+        window.hominoHold = null;
+        try { applyOOBSwap(el); } finally { window.hominoHold = hold; }
+        document.dispatchEvent(new CustomEvent('homino:swapped'));
+    };
 
     function connectWS() {
         var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';

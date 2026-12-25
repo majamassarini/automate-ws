@@ -4,6 +4,7 @@ from ws import handler
 
 def setup(app, resources, websocket_handler):
     changes_handler = handler.changes.Handler(resources)
+    events_handler = handler.events.Handler(resources)
     collections_handler = handler.collections.Handler(resources)
     collection_handler = handler.collection.Handler(resources)
     appliance_handler = handler.appliance.Handler(resources)
@@ -44,6 +45,8 @@ def setup(app, resources, websocket_handler):
             web.get("/", changes_handler.get),
             web.get("/index", changes_handler.get),
             web.get("/changes/more", changes_handler.get_more),
+            web.get("/events", events_handler.get),
+            web.get("/events/list", events_handler.get_list),
             web.get("/collections", collections_handler.get),
             web.get("/ws", websocket_handler.get),
             web.post("/login", login_handler.post),

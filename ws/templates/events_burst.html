@@ -1,0 +1,22 @@
+<div class="box mb-2 events-burst" id="{{ burst.id }}" data-pausable="true"
+     data-appliances="{{ burst.appliances }}" data-collections="{{ burst.collections }}"
+     data-source="{{ burst.source }}" data-outcomes="{{ burst.outcomes }}" data-names="{{ burst.names }}"
+     {% if oob %}hx-swap-oob="{{ swap }}"{% endif %}>
+    {% set sources = {"protocol trigger": "ti-hand-finger", "schedule": "ti-clock", "web UI": "ti-device-desktop"} %}
+    <div class="events-head">
+        <span class="is-size-7 has-text-grey" title="{{ burst.seconds }}">{{ burst.seconds }}</span>
+        <span class="icon is-small" title="{{ _(burst.source) }}"><i class="ti {{ sources.get(burst.source, 'ti-point') }}"></i></span>
+        <span class="is-size-7">{% if burst.by %}'{{ burst.by }}'{% else %}{{ _(burst.source) }}{% endif %}</span>
+    </div>
+    {% if burst.records | length == 1 %}
+        {% set record = burst.records[0] %}
+        {% include "events_record.html" %}
+    {% else %}
+    <details>
+        <summary class="is-size-7">{{ burst.records | length }} {{ _("appliances") }}: {{ burst.records | map(attribute="appliance") | join(", ") | truncate(120) }}</summary>
+        {% for record in burst.records %}
+            {% include "events_record.html" %}
+        {% endfor %}
+    </details>
+    {% endif %}
+</div>

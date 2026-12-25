@@ -1,9 +1,12 @@
+from urllib.parse import urlparse
+
 import aiohttp_jinja2
 from aiohttp import web
 
 from ws.handler import Handler as Parent
 from ws.handler.appliance.handler import Handler as ApplianceHandler
 from ws.handler.changes import Handler as ChangesHandler
+from ws.handler.events import Handler as EventsHandler
 
 
 #: the message telling a page to reload itself (static/homino.js)
@@ -90,6 +93,22 @@ class Handler(Parent):
             except Exception:
                 self._logger.warning(
                     "Could not send a change to a page", exc_info=True
+                )
+
+    async def on_burst(self, burst, new):
+        """New deliveries (:mod:`ws.events`): to the open Events pages."""
+        events = EventsHandler(self._home_resources)
+        for websocket, request in list(self._home_resources.websockets):
+            referer = request.headers.get("Referer", "")
+            if urlparse(referer).path != "/events":
+                continue
+            try:
+                await websocket.send_str(
+                    events.render_oob(request, burst, new)
+                )
+            except Exception:
+                self._logger.warning(
+                    "Could not send deliveries to a page", exc_info=True
                 )
 
     async def reload(self):
