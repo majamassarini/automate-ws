@@ -1,0 +1,15 @@
+{# one record in a line: its appliance, its states, its source #}
+<span class="is-size-7 has-text-grey">{{ r.at }}</span>
+<a href="{{ r.url }}" class="has-text-weight-semibold">{{ r.appliance }}</a>
+{% if r.old_state != r.new_state %}
+<span class="tag is-light">{{ _(r.old_state) }}</span>
+<span class="icon is-small"><i class="ti ti-arrow-right"></i></span>
+<span class="tag is-info">{{ _(r.new_state) }}</span>
+{% else %}
+<span class="tag is-light">{{ _(r.new_state) }}</span>
+{% endif %}
+<span class="is-size-7">
+    {% if r.by %}'{{ r.by }}'{% else %}{{ _(r.source) }}{% endif %}
+    {% if r.message %}<span class="has-text-grey">({{ r.message }})</span>{% endif %}
+    {{ _("sent") }} {{ r.events | map(attribute="name") | join(", ") }}
+</span>

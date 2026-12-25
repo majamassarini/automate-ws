@@ -40,6 +40,7 @@ import ws  # noqa: E402 — must come after sys.path update
 import ws.changes  # noqa: E402
 import ws.events  # noqa: E402
 from home.record import (  # noqa: E402
+    Armed,
     Event,
     Outcome,
     ProtocolTrigger,
@@ -118,6 +119,69 @@ def demo_morning(now):
                 [Event(FORCED + "On", None, Outcome.CHANGED)],
             )
         )
+    # a chain: a button switches the simple light on, which switches the
+    # zone light on, which arms a timer that switches it off 10 minutes on
+    pressed = Record(
+        id_at(now - 1500 + 7),
+        now - 1500 + 7,
+        "simple light",
+        ProtocolTrigger("simple light triggers", "On", "1/1/1 On"),
+        "Off",
+        "Forced On",
+        [Event(FORCED + "On", None, Outcome.CHANGED)],
+        True,
+        None,
+        ["knx write 1/1/1 On"],
+        [],
+        [],
+    )
+    followed = Record(
+        id_at(now - 1500 + 7.1),
+        now - 1500 + 7.1,
+        "zone light",
+        Schedule(
+            "follow the simple light", "state entering", "zone light commands"
+        ),
+        "Off",
+        "Forced On",
+        [Event(FORCED + "On", None, Outcome.CHANGED)],
+        True,
+        pressed.id,
+        ["knx write 2/1/1 On"],
+        [
+            Armed(
+                "zone light off later",
+                "zone light commands",
+                now - 900 + 7,
+                "exiting",
+            )
+        ],
+        [],
+    )
+    found.extend(
+        [
+            pressed,
+            followed,
+            Record(
+                id_at(now - 900 + 7),
+                now - 900 + 7,
+                "zone light",
+                Schedule(
+                    "zone light off later",
+                    "state entering delay",
+                    "zone light commands",
+                ),
+                "Forced On",
+                "Off",
+                [Event(FORCED + "Off", None, Outcome.CHANGED)],
+                True,
+                followed.id,
+                ["knx write 2/1/1 Off"],
+                [],
+                [],
+            ),
+        ]
+    )
     # a press the state ignores
     found.append(
         Record(
