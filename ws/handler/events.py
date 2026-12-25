@@ -118,6 +118,19 @@ class Handler(Parent):
                 "collections": sorted(self._home_resources.appliances),
                 "appliances": appliances,
                 "user": await self.get_user(request),
+                # the filters the URL asks for, shown selected
+                "asked": {
+                    field: request.rel_url.query.get(field, "")
+                    for field in (
+                        "range",
+                        "collection",
+                        "appliance",
+                        "source",
+                        "outcome",
+                        "event",
+                        "text",
+                    )
+                },
             }
         )
         return self.localize_context(request, context)

@@ -7,6 +7,7 @@ def setup(app, resources, websocket_handler):
     events_handler = handler.events.Handler(resources)
     why_handler = handler.why.Handler(resources)
     wired_handler = handler.wired.Handler(resources)
+    next_handler = handler.whats_next.Handler(resources)
     collections_handler = handler.collections.Handler(resources)
     collection_handler = handler.collection.Handler(resources)
     appliance_handler = handler.appliance.Handler(resources)
@@ -54,6 +55,7 @@ def setup(app, resources, websocket_handler):
             web.get("/group/{name:.+}", wired_handler.get_group),
             web.get("/schedule/{name:.+}", wired_handler.get_schedule),
             web.get("/event/{name:.+}", wired_handler.get_event),
+            web.get("/next", next_handler.get),
             web.get("/collections", collections_handler.get),
             web.get("/ws", websocket_handler.get),
             web.post("/login", login_handler.post),

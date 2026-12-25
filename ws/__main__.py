@@ -212,6 +212,12 @@ if __name__ == "__main__":
                 following.append(
                     loop.create_task(live.run(time.time()), name="events")
                 )
+                following.append(
+                    loop.create_task(
+                        resources.pending.follow(websocket_handler.on_pending),
+                        name="pending",
+                    )
+                )
 
         await resources.start(on_loaded)
 

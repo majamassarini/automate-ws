@@ -7,6 +7,7 @@ from ws.handler import Handler as Parent
 from ws.handler.appliance.handler import Handler as ApplianceHandler
 from ws.handler.changes import Handler as ChangesHandler
 from ws.handler.events import Handler as EventsHandler
+from ws.handler.whats_next import Handler as NextHandler
 
 
 #: the message telling a page to reload itself (static/homino.js)
@@ -93,6 +94,21 @@ class Handler(Parent):
             except Exception:
                 self._logger.warning(
                     "Could not send a change to a page", exc_info=True
+                )
+
+    async def on_pending(self):
+        """The brain published what it has pending (:mod:`ws.pending`):
+        the list again, to the open What's next pages."""
+        found = NextHandler(self._home_resources)
+        for websocket, request in list(self._home_resources.websockets):
+            referer = request.headers.get("Referer", "")
+            if urlparse(referer).path != "/next":
+                continue
+            try:
+                await websocket.send_str(await found.render_oob(request))
+            except Exception:
+                self._logger.warning(
+                    "Could not send what's next to a page", exc_info=True
                 )
 
     async def on_burst(self, burst, new):
