@@ -1,0 +1,20 @@
+<div class="events-record">
+    <a href="{{ record.url }}" class="has-text-weight-semibold">{{ record.appliance }}</a>
+    {% for event in record.events %}
+    <span class="events-event">
+        <span class="tag is-light">{{ event.name }}{% if event.value is not none %} = {{ event.value }}{% endif %}</span>
+        {% if event.outcome == "changed" %}
+            <span class="tag is-info">{{ _(record.old_state) }} → {{ _(record.new_state) }}</span>
+        {% elif event.outcome == "ignored" %}
+            <span class="tag is-danger is-light">{{ _("ignored") }}</span>
+            {% if event.ignored_by %}<span class="is-size-7 has-text-grey">{{ _(event.ignored_by) }} {{ _("doesn't react to") }} {{ event.name }}</span>{% endif %}
+        {% elif event.outcome == "disabled" %}
+            <span class="tag is-warning is-light">{{ _("disabled") }}</span>
+        {% elif event.outcome == "stored" %}
+            <span class="tag is-success is-light">{{ _("stored") }}</span>
+        {% else %}
+            <span class="tag is-white">{{ _("unchanged") }}</span>
+        {% endif %}
+    </span>
+    {% endfor %}
+</div>

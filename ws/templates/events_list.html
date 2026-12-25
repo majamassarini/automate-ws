@@ -1,0 +1,9 @@
+{% for burst in bursts %}
+    {% include "events_burst.html" %}
+{% endfor %}
+{% if not bursts %}
+<p class="has-text-grey is-size-7">{{ _("No events in this time") }}</p>
+{% endif %}
+{% if truncated %}
+<p class="has-text-grey is-size-7 mt-2">{{ _("Only the newest shown: narrow the time or the filters") }} ({{ most }})</p>
+{% endif %}

@@ -11,6 +11,8 @@ from home.configuration.published import Published
 import knx_plugin  # noqa: F401 the test configuration's KNX triggers
 import ws
 import ws.changes
+import home.redis.memory
+import home.redis.records
 import ws.authorization
 
 from aiohttp.test_utils import AioHTTPTestCase
@@ -104,9 +106,11 @@ class Resources(home.builder.listener.BrainResources):
         self.logger = logging.getLogger(__name__)
         self.logger.setLevel(logging.DEBUG)
         self.websockets = []
-        self.feed = ws.changes.Feed(
-            ws.changes.Kinds(lambda: self.configuration),
-            ws.changes.local_day,
+        self.kinds = ws.changes.Kinds(lambda: self.configuration)
+        self.feed = ws.changes.Feed(self.kinds, ws.changes.local_day)
+        # what the brain delivered, in an in-memory Redis
+        self.records = home.redis.records.Records(
+            home.redis.memory.Memory().client(), 7 * 86400
         )
 
 
