@@ -1,0 +1,51 @@
+{% extends "resource_page.html" %}
+{% import "wired_macros.html" as w with context %}
+{% block title %}{{ performer.name }}{% endblock %}
+{% block content %}
+<p class="is-size-7 has-text-grey mt-4">{{ _("Performer") }}</p>
+<h1 class="title is-4">{{ performer.name }}</h1>
+<div class="machine-line mb-4">
+    <span>{{ _("for") }}</span> {{ w.link("appliance", performer.for_appliance) }}
+    {% if type %}<span class="tag is-white">{{ type }}</span>{% endif %}
+    {% for group in groups %}<span class="is-size-7">{{ _("in") }}</span> {{ w.link("group", group) }}{% endfor %}
+    <span class="is-size-7 has-text-grey">{{ performer.source }}</span>
+</div>
+
+<section class="machine-section" id="triggers">
+    <h2 class="title is-6">{{ _("Protocol triggers") }}</h2>
+    <div class="box is-size-7">
+        {% for trigger in triggers %}
+        <div class="machine-line mb-1"><span class="tag is-white">{{ trigger.written }}</span>
+            {% for name in trigger.events %}{{ w.event(name, name) }}{% endfor %}</div>
+        {% else %}<p class="has-text-grey">{{ _("Nothing") }}</p>{% endfor %}
+    </div>
+</section>
+
+<section class="machine-section" id="commands">
+    <h2 class="title is-6">{{ _("Commands") }}</h2>
+    <div class="box is-size-7">
+        {% for command in commands %}<div><span class="tag is-white">{{ command }}</span></div>
+        {% else %}<p class="has-text-grey">{{ _("Nothing") }}</p>{% endfor %}
+    </div>
+</section>
+
+<section class="machine-section" id="receives">
+    <h2 class="title is-6">{{ _("Schedules reaching it") }}</h2>
+    <div class="box">
+        {% for found in receives %}{{ w.sender(found) }}{% else %}<p class="is-size-7 has-text-grey">{{ _("Nothing") }}</p>{% endfor %}
+    </div>
+</section>
+
+<section class="machine-section" id="starts">
+    <h2 class="title is-6">{{ _("Schedules its triggers start") }}</h2>
+    <div class="box is-size-7">
+        {% for schedule in starts %}<div>{{ w.link("schedule", schedule.name) }} <span class="tag is-white">{{ schedule.type }}</span></div>
+        {% else %}<p class="has-text-grey">{{ _("Nothing") }}</p>{% endfor %}
+    </div>
+</section>
+
+<section class="machine-section" id="recent">
+    <h2 class="title is-6">{{ _("Recent activity") }}</h2>
+    {{ w.recent(recent) }}
+</section>
+{% endblock %}

@@ -35,6 +35,7 @@ class Handler(Parent):
             "collection": row.kind.collection,
             # a state or value change links to why it happened
             "url": str(request.app.router["why"].url_for(id=record.id)),
+            "appliance_url": self._url(request, record.appliance),
             "time": format_ts(
                 datetime.datetime.fromtimestamp(record.time),
                 datetime.datetime.now(),

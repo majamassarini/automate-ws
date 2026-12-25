@@ -9,7 +9,7 @@
 <span class="tag is-light">{{ _(r.new_state) }}</span>
 {% endif %}
 <span class="is-size-7">
-    {% if r.by %}'{{ r.by }}'{% else %}{{ _(r.source) }}{% endif %}
+    {% if r.by %}{% if url_of_source(r.source, r.by) %}<a href="{{ url_of_source(r.source, r.by) }}">'{{ r.by }}'</a>{% else %}'{{ r.by }}'{% endif %}{% else %}{{ _(r.source) }}{% endif %}
     {% if r.message %}<span class="has-text-grey">({{ r.message }})</span>{% endif %}
-    {{ _("sent") }} {{ r.events | map(attribute="name") | join(", ") }}
+    {{ _("sent") }} {% for event in r.events %}<a href="{{ url_of('event', event.name) }}">{{ event.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
 </span>

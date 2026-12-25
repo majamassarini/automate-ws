@@ -392,7 +392,7 @@ class TestAppliancePageTranslated(unittest.TestCase):
         import pathlib
         import re
 
-        from ws.handler.schedule import FIELD_LABELS, KINDS
+        from ws.handler.schedule import CANCELLED, FIELD_LABELS, KINDS
         from ws.i18n import _IT
 
         templates = (
@@ -412,4 +412,41 @@ class TestAppliancePageTranslated(unittest.TestCase):
         )
         shown.update(KINDS.values())
         shown.update(FIELD_LABELS.values())
+        # the details' values that are words
+        shown.update(CANCELLED.values())
+        shown.add("from state duration")
+        self.assertEqual([], sorted(w for w in shown if w not in _IT))
+
+
+class TestResourcePagesTranslated(unittest.TestCase):
+    def test_every_string_of_the_resource_pages_has_an_italian_translation(
+        self,
+    ):
+        import pathlib
+        import re
+
+        from ws.i18n import _IT
+
+        templates = (
+            pathlib.Path(__file__).resolve().parent.parent / "templates"
+        )
+        # put together in the templates
+        shown = {
+            "cancelled when exiting",
+            "cancelled when entering",
+            "disable",
+            "enable",
+        }
+        for name in (
+            "performer.html",
+            "group.html",
+            "schedule.html",
+            "event.html",
+            "wired_macros.html",
+            "changes_row.html",
+            "why_record.html",
+        ):
+            text = (templates / name).read_text()
+            shown.update(re.findall(r"_\(\"([^\"]+)\"\)", text))
+            shown.update(re.findall(r"_\('([^']+)'\)", text))
         self.assertEqual([], sorted(w for w in shown if w not in _IT))

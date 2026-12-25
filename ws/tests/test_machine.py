@@ -338,7 +338,7 @@ class TestPage(AuthenticatedTestCase):
         )
         text = await self.page("simple light")
         self.assertIn("Ignored lately", text)
-        self.assertIn("forced.Not arrived", text)
+        self.assertIn('href="/event/forced.Not">forced.Not</a> arrived', text)
 
     async def test_the_old_history_page_goes_to_its_section(self):
         response = await self.client.request(

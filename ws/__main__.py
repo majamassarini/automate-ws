@@ -25,6 +25,8 @@ import home.redis.records
 import ws
 import ws.changes
 import ws.events
+import ws.links
+import ws.pending
 
 sys.path.append("..")
 
@@ -173,14 +175,16 @@ if __name__ == "__main__":
         on_redis_msg = ws.OnRedisMsg(websocket_handler, resources)
 
         # what the brain delivered, and why: the Changes page's rows
-        records = home.redis.records.Records(
-            aioredis.Redis(
-                host=options.redis_host,
-                port=int(options.redis_port),
-                decode_responses=True,
-            ),
-            float(options.records_days) * 86400,
+        client = aioredis.Redis(
+            host=options.redis_host,
+            port=int(options.redis_port),
+            decode_responses=True,
         )
+        records = home.redis.records.Records(
+            client, float(options.records_days) * 86400
+        )
+        # its timers and next runs (homino#203)
+        resources.pending = ws.pending.Plans(client, options.my_node_name)
         follower = ws.changes.Follower(
             records,
             resources.feed,
@@ -237,6 +241,7 @@ if __name__ == "__main__":
         aiohttp_jinja2.get_env(app).globals["loki_base_url"] = loki_base
         aiohttp_jinja2.get_env(app).globals["loki_datasource_uid"] = loki_uid
         aiohttp_jinja2.get_env(app).globals["make_loki_url"] = make_loki_url
+        ws.links.install(aiohttp_jinja2.get_env(app))
 
         return app
 

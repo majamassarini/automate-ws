@@ -42,7 +42,7 @@
         <div class="box mb-5">
             {% for event in record.events %}
             <div class="why-event">
-                <span class="tag is-light">{{ event.name }}{% if event.value is not none %} = {{ event.value }}{% endif %}</span>
+                <a class="tag is-light" href="{{ url_of('event', event.name) }}">{{ event.name }}{% if event.value is not none %} = {{ event.value }}{% endif %}</a>
                 <span class="is-size-7">{{ _(event.outcome) }}</span>
                 {% if event.ignored_by %}<span class="is-size-7 has-text-grey">{{ _(event.ignored_by) }} {{ _("doesn't react to") }} {{ event.name }}</span>{% endif %}
             </div>
@@ -66,7 +66,7 @@
             {% for each in armed %}
             <div class="why-event">
                 <span class="icon is-small"><i class="ti ti-clock-play"></i></span>
-                <span>'{{ each.timer.schedule }}' {{ _("for") }} '{{ each.timer.performer }}', {{ _("due") }} {{ each.due }}</span>
+                <span><a href="{{ url_of('schedule', each.timer.schedule) }}">'{{ each.timer.schedule }}'</a> {{ _("for") }} <a href="{{ url_of('performer', each.timer.performer) }}">'{{ each.timer.performer }}'</a>, {{ _("due") }} {{ each.due }}</span>
                 {% if each.timer.cancelled_when %}<span class="is-size-7 has-text-grey">{{ _("cancelled when " + each.timer.cancelled_when) }}</span>{% endif %}
                 {% if each.fired %}<a class="is-size-7" href="{{ each.fired }}">{{ _("fired") }}</a>{% endif %}
             </div>
@@ -74,7 +74,7 @@
             {% for timer in record.cancelled %}
             <div class="why-event">
                 <span class="icon is-small"><i class="ti ti-clock-off"></i></span>
-                <span>'{{ timer.schedule }}' {{ _("for") }} '{{ timer.performer }}': {{ _("cancelled") }}</span>
+                <span><a href="{{ url_of('schedule', timer.schedule) }}">'{{ timer.schedule }}'</a> {{ _("for") }} <a href="{{ url_of('performer', timer.performer) }}">'{{ timer.performer }}'</a>: {{ _("cancelled") }}</span>
             </div>
             {% endfor %}
             {% if not armed and not record.cancelled %}

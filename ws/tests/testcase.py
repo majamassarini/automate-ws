@@ -11,6 +11,8 @@ from home.configuration.published import Published
 import knx_plugin  # noqa: F401 the test configuration's KNX triggers
 import ws
 import ws.changes
+import ws.links
+import ws.pending
 import home.redis.memory
 import home.redis.records
 import ws.authorization
@@ -109,9 +111,10 @@ class Resources(home.builder.listener.BrainResources):
         self.kinds = ws.changes.Kinds(lambda: self.configuration)
         self.feed = ws.changes.Feed(self.kinds, ws.changes.local_day)
         # what the brain delivered, in an in-memory Redis
-        self.records = home.redis.records.Records(
-            home.redis.memory.Memory().client(), 7 * 86400
-        )
+        client = home.redis.memory.Memory().client()
+        self.records = home.redis.records.Records(client, 7 * 86400)
+        # and what it has pending
+        self.pending = ws.pending.Plans(client, "brain")
 
 
 class MyHomeTestCase(AioHTTPTestCase):
@@ -148,6 +151,7 @@ class MyHomeTestCase(AioHTTPTestCase):
                 os.path.join(os.path.dirname(__file__), "../templates")
             ),
         )
+        ws.links.install(aiohttp_jinja2.get_env(app))
 
         return app
 

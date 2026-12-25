@@ -157,6 +157,7 @@ from ws.handler import (
     changes,
     events,
     why,
+    wired,
     collections,
     collection,
     appliance,
