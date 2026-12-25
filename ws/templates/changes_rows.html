@@ -1,0 +1,12 @@
+{% for row in rows %}
+    {% include "changes_row.html" %}
+{% endfor %}
+{% if more %}
+<button class="button is-light is-fullwidth mb-3"
+        hx-get="/changes/more?before={{ more }}"
+        hx-target="this"
+        hx-swap="outerHTML"
+        hx-disabled-elt="this">
+    {{ _("Load older") }}
+</button>
+{% endif %}

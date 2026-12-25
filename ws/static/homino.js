@@ -10,9 +10,17 @@ function toggleModal(id) {
         clone.removeAttribute('hx-swap-oob');
         if (oob === 'true' || oob === 'outerHTML') {
             var target = document.getElementById(el.id);
+            // where to put it when the page has none yet, e.g. a new sensor
+            var missing = el.getAttribute('data-oob-missing');
             if (target) {
                 target.replaceWith(clone);
                 if (typeof htmx !== 'undefined') htmx.process(clone);
+            } else if (missing && missing.indexOf('beforeend:') === 0) {
+                var parent = document.querySelector(missing.slice('beforeend:'.length));
+                if (parent) {
+                    parent.insertAdjacentElement('beforeend', clone);
+                    if (typeof htmx !== 'undefined') htmx.process(clone);
+                }
             }
         } else if (oob.indexOf('afterbegin:') === 0) {
             var selector = oob.slice('afterbegin:'.length);
@@ -36,6 +44,7 @@ function toggleModal(id) {
             var parser = new DOMParser();
             var doc = parser.parseFromString(event.data, 'text/html');
             Array.from(doc.body.children).forEach(applyOOBSwap);
+            document.dispatchEvent(new CustomEvent('homino:swapped'));
         };
         ws.onclose = function () {
             setTimeout(connectWS, 3000);

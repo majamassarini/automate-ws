@@ -1,0 +1,29 @@
+<a class="box mb-2 changes-row{% if row.kind == 'value' %} is-value{% endif %}"
+   id="row-{{ row.id }}" href="{{ row.url }}"
+   data-collection="{{ row.collection }}" data-appliance="{{ row.appliance }}" data-kind="{{ row.kind }}"
+   {% if oob %}hx-swap-oob="afterbegin:#changes-list"{% endif %}>
+    <div class="changes-line">
+        <span class="has-text-weight-semibold">{{ row.appliance }}</span>
+        {% if row.kind == "state" %}
+        <span class="tag is-light">{{ _(row.old_state) }}</span>
+        <span class="icon is-small"><i class="ti ti-arrow-right"></i></span>
+        <span class="tag is-info">{{ _(row.new_state) }}</span>
+        {% else %}
+        <span class="tag is-light">{{ _(row.new_state) }}</span>
+        {% for name, value in row["values"] %}
+        <span class="tag is-warning is-light">{{ _(name) }} {{ value }}</span>
+        {% endfor %}
+        {% endif %}
+        <span class="is-size-7 has-text-grey changes-time">{{ row.time }}</span>
+    </div>
+    <div class="is-size-7 has-text-grey mt-1">
+        {% if row.cause.kind == "web UI" %}
+            {{ _("from the web UI") }}
+        {% else %}
+            {{ _("because") }} '{{ row.cause.by }}' {{ _("sent") }} {{ row.cause.events | join(", ") }}
+        {% endif %}
+        {% if row.lasted %}
+            · {{ _(row.old_state) }} {{ _("lasted") }} {{ row.lasted }}
+        {% endif %}
+    </div>
+</a>
