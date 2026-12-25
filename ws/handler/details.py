@@ -1,101 +1,37 @@
-import aiohttp_jinja2
-from ws.i18n import get_locale, make_translator
-from home.configuration import wiring
-from home.explain import flow
+"""The appliance page around its state machine (homino#208): now, what
+can happen next, the state machine, every attribute, the inputs and the
+outputs, the history of its states, and the events it keeps.
+"""
 
+import datetime
+from typing import Any, Dict, List, Optional
+
+import aiohttp_jinja2
+from aiohttp import web
+
+from home.explain.appliance import Description
+from home.record import Outcome, Record
+
+from ws import machine
+from ws.events import Query, Said, Search
 from ws.handler.appliance import Handler as Parent
+from ws.handler.changes import Handler as ChangesHandler
 from ws.handler.event import registry as event_registry
-from ws.handler.schedule import Entry, event_display, event_str
+from ws.handler.schedule import event_str, senders
+from ws.i18n import get_locale, make_format_ts_short, make_translator
+from ws.handler.why import at
+
+#: the changes of state the page shows
+HISTORY = 50
+#: how far back to look for events the appliance ignored, in seconds
+IGNORED_FOR = 86400.0
+#: how many of them
+IGNORED = 5
 
 
 class Handler(Parent):
 
     ENCODING = "utf-8"
-
-    def _around(self, appliance):
-        """What the configuration wires to the appliance, or None when the
-        configuration has no such appliance."""
-        try:
-            return wiring.Around.of(
-                self._home_resources.configuration, appliance.name
-            )
-        except KeyError:
-            return None
-
-    def _built(self, performers):
-        """The brain's performers for the configuration's ones."""
-        found = []
-        for performer in performers:
-            built = self._home_resources.brain_performer(performer.name)
-            if built is not None:
-                found.append(built)
-        return found
-
-    def get_performers(self, appliance):
-        around = self._around(appliance)
-        if around is None:
-            return []
-        return self._built(around.performers)
-
-    def get_group_of_performers(self, appliance):
-        """The groups the appliance's performers join, by name, with all
-        their performers; and every performer of those groups."""
-        around = self._around(appliance)
-        if around is None:
-            return {}, set()
-        configuration = self._home_resources.configuration
-        groups = {
-            group.name: self._built(
-                wiring.performers_named(configuration, group.name)
-            )
-            for group in around.groups
-        }
-        all_group_performers = {p for ps in groups.values() for p in ps}
-        return groups, all_group_performers
-
-    @staticmethod
-    def _reacts(schedule, around):
-        """Whether the schedule reacts to the appliance: to its state, or
-        to its performers' protocol triggers."""
-        return schedule.type.startswith("state.") or schedule.name in {
-            s.name for s in around.started
-        }
-
-    def get_scheduler_triggers(self, appliance):
-        """The schedules sending to the appliance, as two lists of entries
-        (:mod:`ws.handler.schedule`): those reacting to it (to its state
-        or its performers' protocol triggers), then the others. Each
-        schedule has one entry, with all its deliveries to the appliance's
-        performers, as the brain's graph has them (:mod:`home.explain`).
-        """
-        around = self._around(appliance)
-        if around is None or not around.performers:
-            return [], []
-        own = [p.name for p in around.performers]
-        found = {}
-        for sent in self._home_resources.brain_graph().to(appliance.name):
-            if not isinstance(sent.sender, flow.ScheduleSending):
-                continue
-            schedule = sent.sender.schedule
-            if schedule.name not in found:
-                triggers = self._home_resources.brain_scheduler_triggers_named(
-                    schedule.name
-                )
-                found[schedule.name] = Entry(
-                    schedule, triggers[0] if triggers else None
-                )
-            found[schedule.name].add(sent)
-        reactive = []
-        scheduled = []
-        for schedule in around.configuration.schedules:
-            if schedule.name not in found:
-                continue
-            entry = found[schedule.name].to_dict(own)
-            if self._reacts(schedule, around):
-                reactive.append(entry)
-            else:
-                scheduled.append(entry)
-        return reactive, scheduled
 
     def get_event_beans_with_str(self, appliance):
         beans = []
@@ -148,77 +84,133 @@ class Handler(Parent):
                     items.append((desc, icon, enabled))
         return items
 
-    async def _get_response_data(self, request, appliance):
-        performers = self.get_performers(appliance)
-        groups, _ = self.get_group_of_performers(appliance)
-        reactive_triggers, scheduled_triggers = self.get_scheduler_triggers(
-            appliance
+    def _last(self, name: str) -> Optional[Record]:
+        """The record that last changed the appliance, still in the feed."""
+        feed = self._home_resources.feed
+        if name in feed.sensors:
+            return feed.sensors[name].record
+        found = feed.changes_of(name, 1)
+        return found[0].record if found else None
+
+    async def _ignored(self, request, name: str) -> List[Dict[str, Any]]:
+        """The events the appliance ignored lately, each with the state
+        that doesn't react to it."""
+        kinds = self._home_resources.kinds
+        end = datetime.datetime.now().timestamp()
+        found = await Query(self._home_resources.records, kinds).between(
+            end - IGNORED_FOR,
+            end,
+            Search(name, "", "", "", Outcome.IGNORED.value, ""),
+            IGNORED,
         )
+        return [
+            {
+                "at": at(record.time),
+                "why_url": str(
+                    request.app.router["why"].url_for(id=record.id)
+                ),
+                "events": [
+                    said
+                    for said in Said.each(record, kinds.of(name))
+                    if said.outcome == Outcome.IGNORED.value
+                ],
+            }
+            for record in found
+        ]
+
+    async def _machine(self, request, appliance) -> Dict[str, Any]:
+        """Everything the page says about the appliance's state machine."""
+        resources = self._home_resources
+        name = appliance.name
+        description = Description.of(resources.configuration, name)
+        kind = description.around.appliance.type
+        state = appliance.state.VALUE
+        last = self._last(name)
+        due = machine.Due(
+            resources.brain_scheduler_triggers_named,
+            last.armed if last is not None and last.new_state == state else [],
+            datetime.datetime.now().timestamp(),
+        )
+        kept = machine.stored(appliance)
+        cards = [
+            machine.StateCard.of(s, state, kind, kept, due)
+            for s in description.states
+        ]
+        current = next((c for c in cards if c.current), None)
+        graph = resources.brain_graph()
+        changes = ChangesHandler(resources)
+        format_ts = make_format_ts_short(get_locale(request))
+        sensor = resources.feed.sensors.get(name)
+        found_now = machine.now(state, last, current)
+        return {
+            "now": found_now,
+            "since": None if found_now.since is None else at(found_now.since),
+            "current": current,
+            "single_state": len(cards) == 1,
+            "cards": cards,
+            "diagram": machine.diagram(cards) if len(cards) > 1 else "",
+            "attributes": machine.attributes(kind, kept),
+            "not_used": description.not_used,
+            "inputs": [
+                {
+                    "event": found.event,
+                    "senders": senders(found.senders),
+                }
+                for found in machine.inputs(graph, name, kind)
+            ],
+            "outputs": [
+                {"performer": performer.name, "commands": commands}
+                for performer, commands in graph.commands(name)
+            ],
+            "history": [
+                changes.row(request, row, format_ts)
+                for row in resources.feed.changes_of(name, HISTORY)
+            ],
+            "sensor": (
+                changes.sensor(request, sensor, format_ts) if sensor else None
+            ),
+            "ignored": await self._ignored(request, name),
+        }
+
+    async def _get_response_data(self, request, appliance):
         await self._home_resources.redis_gateway.update(appliance)
         translator = make_translator(get_locale(request))
-        bean = self.get_appliance_bean(appliance)
-        event_beans = self.get_event_beans_with_str(appliance)
-        event_panel_items = self.get_event_panel_items(appliance, translator)
         collection = self._home_resources.appliances.collection_for(appliance)
-        collection_url = request.app.router["collection"].url_for(
-            name=collection
-        )
-        history_url = request.app.router["history"].url_for(
-            name=appliance.name
-        )
-        user = await self.get_user(request)
-        trigger_performers = []
-        command_performers = []
-        for performer in performers:
-            p_groups = [
-                group_name
-                for group_name, group_performers_list in groups.items()
-                if group_name != performer.name
-                and any(
-                    gp is performer or gp.name == performer.name
-                    for gp in group_performers_list
-                )
-            ]
-            if performer.triggers:
-                performer_events = sorted(
-                    {
-                        event_str(e)
-                        for t in performer.triggers
-                        for e in t.events
-                    }
-                )
-                trigger_event_strs = [
-                    (t, [event_display(e) for e in t.events])
-                    for t in performer.triggers
-                ]
-                trigger_performers.append(
-                    (performer, p_groups, performer_events, trigger_event_strs)
-                )
-            if performer.commands:
-                command_performers.append((performer, p_groups))
-
-        ctx = {
-            "user": user,
+        context = {
+            "user": await self.get_user(request),
             "appliance": appliance,
             "id": self.get_html_id(appliance.name),
             "appliance_url": request.app.router["appliance"].url_for(
                 name=appliance.name
             ),
-            "collection_url": collection_url,
-            "history_url": history_url,
+            "collection_url": request.app.router["collection"].url_for(
+                name=collection
+            ),
             "collection": collection,
-            "bean": bean,
-            "event_beans": event_beans,
-            "event_panel_items": event_panel_items,
-            "trigger_performers": trigger_performers,
-            "command_performers": command_performers,
-            "reactive_triggers": reactive_triggers,
-            "scheduled_triggers": scheduled_triggers,
+            # to show a time to the second
+            "at": at,
+            "bean": self.get_appliance_bean(appliance),
+            "event_beans": self.get_event_beans_with_str(appliance),
+            "event_panel_items": self.get_event_panel_items(
+                appliance, translator
+            ),
         }
-        return self.localize_context(request, ctx)
+        try:
+            context.update(await self._machine(request, appliance))
+            context["known"] = True
+        except KeyError:
+            # an appliance the configuration doesn't have
+            context["known"] = False
+        return self.localize_context(request, context)
+
+    async def get_history(self, request):
+        """The old history page: its section of this page."""
+        url = request.app.router["details"].url_for(
+            name=request.match_info["name"]
+        )
+        raise web.HTTPMovedPermanently(str(url) + "#history")
 
     @aiohttp_jinja2.template("details.html")
     async def get(self, request):
         appliance = await self.get_appliance(request)
-        response_data = await self._get_response_data(request, appliance)
-        return response_data
+        return await self._get_response_data(request, appliance)

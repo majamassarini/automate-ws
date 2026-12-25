@@ -1,5 +1,5 @@
 """Tests for the shared data-layer functions used across the collection,
-collections, appliance, and history pages.
+collections and appliance pages.
 
 Covers:
 - get_html_id: sanitises appliance names into CSS-safe IDs
@@ -9,16 +9,11 @@ Covers:
 - get_event_beans_with_str: each bean has an event_str attribute
 - Collection data: every appliance in a collection is represented
 - Collections data: every collection is present
-- History page: get_history_page returns paginated entries and has_more flag
-- History processing: _process_raw_history skips unknown entries gracefully
 """
 
-import asyncio
 import unittest
 
 from ws.handler import Handler as BaseHandler
-from ws.handler.history import Handler as HistoryHandler
-from ws.i18n import Translator
 from ws.tests.testcase import Resources
 
 
@@ -198,111 +193,6 @@ class TestCollectionData(unittest.TestCase):
                 with self.subTest(appliance=appliance.name):
                     found = _resources.appliances.collection_for(appliance)
                     self.assertEqual(found, collection)
-
-
-# ---------------------------------------------------------------------------
-# History page
-# ---------------------------------------------------------------------------
-
-
-class TestHistoryPage(unittest.TestCase):
-
-    @classmethod
-    def setUpClass(cls):
-        cls._handler = HistoryHandler(_resources)
-        # Pick "simple light" — RedisGatewayStub.get_history uses forced_enum
-        cls._appliance = next(
-            a
-            for coll in _resources.appliances.values()
-            for a in coll
-            if a.name == "simple light"
-        )
-
-    def _run(self, coro):
-        return asyncio.run(coro)
-
-    def test_get_history_page_returns_tuple(self):
-        page, has_more = self._run(
-            self._handler.get_history_page(self._appliance, 0, 5, Translator())
-        )
-        self.assertIsInstance(page, list)
-        self.assertIsInstance(has_more, bool)
-
-    def test_page_length_respects_limit(self):
-        page, _ = self._run(
-            self._handler.get_history_page(self._appliance, 0, 3, Translator())
-        )
-        self.assertLessEqual(len(page), 3)
-
-    def test_has_more_true_when_excess_history(self):
-        # Request 2 items; stub produces offset+limit+1 = 3 raw entries so
-        # there will be more after processing (forced-state cycles produce
-        # at least some non-skipped entries).
-        _, has_more = self._run(
-            self._handler.get_history_page(self._appliance, 0, 1, Translator())
-        )
-        # has_more is True when processed list is longer than limit
-        self.assertIsInstance(has_more, bool)
-
-    def test_page_entries_are_six_tuples(self):
-        page, _ = self._run(
-            self._handler.get_history_page(
-                self._appliance, 0, 10, Translator()
-            )
-        )
-        for entry in page:
-            with self.subTest(entry=entry):
-                self.assertEqual(
-                    len(entry),
-                    6,
-                    "entry must be (ts, appliance, bean, details, duration, causes)",
-                )
-
-    def test_page_entry_timestamp_is_string(self):
-        page, _ = self._run(
-            self._handler.get_history_page(
-                self._appliance, 0, 10, Translator()
-            )
-        )
-        for ts_str, *_ in page:
-            self.assertIsInstance(ts_str, str)
-
-    def test_page_entry_bean_is_not_none(self):
-        page, _ = self._run(
-            self._handler.get_history_page(
-                self._appliance, 0, 10, Translator()
-            )
-        )
-        for _, _, bean, *_ in page:
-            self.assertIsNotNone(bean)
-
-    def test_page_entry_duration_is_str_or_none(self):
-        page, _ = self._run(
-            self._handler.get_history_page(
-                self._appliance, 0, 10, Translator()
-            )
-        )
-        for *_, duration, _ in page:
-            self.assertTrue(duration is None or isinstance(duration, str))
-
-    def test_page_entry_causal_links_is_list(self):
-        page, _ = self._run(
-            self._handler.get_history_page(
-                self._appliance, 0, 10, Translator()
-            )
-        )
-        for *_, causal_links in page:
-            self.assertIsInstance(causal_links, list)
-
-    def test_page_never_exceeds_limit(self):
-        for limit in (1, 3, 5, 10):
-            with self.subTest(limit=limit):
-                page, _ = self._run(
-                    self._handler.get_history_page(
-                        self._appliance, 0, limit, Translator()
-                    )
-                )
-                self.assertLessEqual(len(page), limit)
 
 
 if __name__ == "__main__":

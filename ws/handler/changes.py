@@ -7,9 +7,8 @@ from typing import Any, Callable, Dict, List, Union
 
 import aiohttp_jinja2
 
-from ws.changes import Row, Sensor, StateChange, ValueChange
+from ws.changes import Row, Sensor, StateChange, ValueChange, duration
 from ws.handler import Handler as Parent
-from ws.handler.history import _format_duration
 from ws.i18n import get_locale, make_format_ts_short
 
 #: the rows a page shows at once
@@ -44,7 +43,7 @@ class Handler(Parent):
             "new_state": record.new_state,
             "cause": row.cause,
             "lasted": (
-                _format_duration(row.lasted)
+                duration(row.lasted)
                 if isinstance(row, StateChange) and row.lasted is not None
                 else ""
             ),

@@ -7,10 +7,17 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.3/css/bulma.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.30.0/dist/tabler-icons.min.css">
     <link rel="stylesheet" href="/static/homino.css?v=13">
+    <link rel="stylesheet" href="/static/changes.css?v=1">
+    <link rel="stylesheet" href="/static/machine.css?v=1">
 
-    <title>{{ appliance.name }} {{ _("details") }}</title>
+    <title>{{ appliance.name }}</title>
 
-    <script type="text/javascript" src="/static/homino.js?v=3"></script>
+    <script type="text/javascript" src="/static/homino.js?v=5"></script>
+    <script type="module">
+        import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+        var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        mermaid.initialize({startOnLoad: true, theme: dark ? "dark" : "neutral"});
+    </script>
 </head>
 
 <body>
@@ -28,6 +35,198 @@
             </ul>
         </nav>
 
+        {% set icons = {"protocol trigger": "ti-hand-finger", "schedule": "ti-clock"} %}
+        {% macro sender_line(sender) %}
+            <span class="icon is-small" title="{{ _(sender.kind) }}"><i class="ti {{ icons.get(sender.kind, 'ti-point') }}"></i></span>
+            <span>'{{ sender.name }}'</span>
+            {% if sender.due %}<span class="tag is-info is-light">{{ _("next") }} {{ at(sender.due) }}</span>{% endif %}
+            {% if sender.cancelled_when %}<span class="is-size-7 has-text-grey">{{ _("unless cancelled when " + sender.cancelled_when) }}</span>{% endif %}
+        {% endmacro %}
+
+        <h1 class="title is-4 mt-4">{{ appliance.name }}</h1>
+
+        {% if not known %}
+        <p class="has-text-grey">{{ _("The configuration has no such appliance") }}</p>
+        {% else %}
+
+        <section class="machine-section" id="now">
+            <h2 class="title is-6">{{ _("Now") }}</h2>
+            <div class="box">
+                <div class="machine-line">
+                    {% if not single_state %}
+                    <span class="tag is-info is-medium">{{ _(now.state) }}</span>
+                    {% elif sensor %}
+                    <span class="tag is-info is-medium">{{ sensor.value }}</span>
+                    {% else %}
+                    <span class="is-size-7 has-text-grey">{{ _("No reading yet") }}</span>
+                    {% endif %}
+                    {% if since %}<span class="is-size-7 has-text-grey">{{ _("since") }} {{ since }}</span>{% endif %}
+                    {% if now.why %}<a class="is-size-7" href="/why/{{ now.why }}"><span class="icon is-small"><i class="ti ti-help-circle"></i></span>{{ _("Why") }}</a>{% endif %}
+                </div>
+                {% for value in now["values"] %}
+                <div class="machine-line is-size-7 mt-1">
+                    <span class="has-text-weight-semibold">{{ _(value.attribute) }}</span>
+                    <span>{{ value.value if value.value is not none else "—" }}</span>
+                    <span class="has-text-grey">({{ value.event }})</span>
+                </div>
+                {% endfor %}
+                {% if sensor %}
+                <div class="machine-line is-size-7 mt-1">
+                    <span>{{ _("min") }} {{ sensor.minimum }} · {{ _("max") }} {{ sensor.maximum }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        {% if not single_state %}
+        <section class="machine-section" id="next">
+            <h2 class="title is-6">{{ _("What can happen next") }}</h2>
+            <div class="box">
+                {% for way in current.ways if current %}
+                <div class="machine-way">
+                    <div class="machine-line">
+                        <span class="icon is-small"><i class="ti ti-arrow-right"></i></span>
+                        {% for to in way.to %}<span class="tag is-light">{{ _(to) }}</span>{% if not loop.last %}<span class="is-size-7">{{ _("or") }}</span>{% endif %}{% endfor %}
+                        <span class="is-size-7">{{ _("on") }} {{ way.event }}</span>
+                    </div>
+                    <div class="machine-senders">
+                        {% for sender in way.senders %}
+                        <div class="machine-line is-size-7">{{ sender_line(sender) }}</div>
+                        {% else %}
+                        <div class="is-size-7 has-text-danger">{{ _("nothing sends it") }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% else %}
+                <p class="is-size-7 has-text-grey">{{ _("No way out of this state") }}</p>
+                {% endfor %}
+                {% if ignored %}
+                <h3 class="is-size-7 has-text-weight-semibold mt-3">{{ _("Ignored lately") }}</h3>
+                {% for each in ignored %}
+                    {% for said in each.events %}
+                    <div class="machine-line is-size-7">
+                        <a href="{{ each.why_url }}">{{ each.at }}</a>
+                        <span>{{ said.name }} {{ _("arrived") }}</span>
+                        {% if said.ignored_by %}<span class="has-text-grey">{{ _("but") }} {{ _(said.ignored_by) }} {{ _("doesn't react to it") }}</span>{% endif %}
+                    </div>
+                    {% endfor %}
+                {% endfor %}
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="machine-section" id="machine">
+            <h2 class="title is-6">{{ _("The state machine") }}</h2>
+            <div class="box">
+                <pre class="mermaid machine-diagram">{{ diagram }}</pre>
+                <p class="is-size-7 has-text-grey">✗ {{ _("nothing sends this event") }}</p>
+            </div>
+            {% for card in cards %}
+            <details class="box machine-card{% if card.current %} is-current{% endif %}"{% if card.current %} open{% endif %}>
+                <summary class="has-text-weight-semibold">{{ _(card.name) }}{% if card.current %} <span class="tag is-info is-light">{{ _("now") }}</span>{% endif %}</summary>
+                <div class="columns is-multiline mt-2 is-size-7">
+                    <div class="column is-one-third">
+                        <p class="has-text-weight-semibold">{{ _("Reacts to") }}</p>
+                        {% for reacts in card.reacts_to %}
+                        <div class="{% if not reacts.sent %}has-text-danger{% endif %}">{{ reacts.event }}{% if not reacts.sent %} ✗ {{ _("nothing sends it") }}{% endif %}</div>
+                        {% else %}<div class="has-text-grey">{{ _("Nothing") }}</div>{% endfor %}
+                    </div>
+                    <div class="column is-one-third">
+                        <p class="has-text-weight-semibold">{{ _("Values") }}</p>
+                        {% for value in card["values"] %}
+                        <div>{{ _(value.attribute) }}: {{ value.value if value.value is not none else "—" }} <span class="has-text-grey">({{ value.event }})</span></div>
+                        {% endfor %}
+                        {% for flag, on in card.flags.items() %}
+                        <div class="has-text-grey">{{ flag }}: {{ on }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="column is-one-third">
+                        <p class="has-text-weight-semibold">{{ _("Ways out") }}</p>
+                        {% for way in card.ways %}
+                        <div>→ {% for to in way.to %}{{ _(to) }}{% if not loop.last %} / {% endif %}{% endfor %} {{ _("on") }} {{ way.event }}
+                            <span class="has-text-grey">{% if way.senders %}({{ way.senders | map(attribute="name") | join(", ") }}){% else %}<span class="has-text-danger">✗</span>{% endif %}</span>
+                        </div>
+                        {% else %}<div class="has-text-grey">{{ _("Nothing") }}</div>{% endfor %}
+                    </div>
+                </div>
+            </details>
+            {% endfor %}
+        </section>
+
+        <section class="machine-section" id="attributes">
+            <h2 class="title is-6">{{ _("All the attributes") }}</h2>
+            <div class="box is-size-7">
+                {% for attribute in attributes %}
+                <div class="machine-line">
+                    <span class="has-text-weight-semibold">{{ _(attribute.name) }}:</span>
+                    {% for states, event, value in attribute.by %}
+                    <span>{{ states | join(", ") }} <span class="has-text-weight-semibold">{{ value if value is not none else "—" }}</span> <span class="has-text-grey">({{ event }})</span>{% if not loop.last %};{% endif %}</span>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="has-text-grey">{{ _("Nothing") }}</p>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        {% if user.configure %}
+        <section class="machine-section" id="inputs">
+            <h2 class="title is-6">{{ _("Inputs") }} <span class="is-size-7 has-text-grey has-text-weight-normal">— {{ _("the events sent to it, and who sends them") }}</span></h2>
+            <div class="box is-size-7">
+                {% for input in inputs %}
+                <div class="machine-input">
+                    <span class="tag is-light">{{ input.event }}</span>
+                    {% for sender in input.senders %}
+                    <div class="machine-line machine-senders">
+                        <span class="icon is-small" title="{{ _(sender.type) }}"><i class="ti {{ icons.get(sender.type, 'ti-point') }}"></i></span>
+                        <span>'{{ sender.name }}'</span>
+                        <span class="tag is-white">{{ _(sender.kind) if sender.type == "schedule" else sender.kind }}</span>
+                        {% for detail in sender.details %}<span>{{ _(detail.label) }}: {{ detail.value }}</span>{% endfor %}
+                        <span class="has-text-grey">{{ sender.source }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="has-text-grey">{{ _("Nothing") }}</p>
+                {% endfor %}
+                {% for unused in not_used %}
+                <div class="has-text-warning-dark mt-2">{{ unused.event }}: {{ _("sent, but no state uses it") }}</div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="machine-section" id="outputs">
+            <h2 class="title is-6">{{ _("Outputs") }} <span class="is-size-7 has-text-grey has-text-weight-normal">— {{ _("commands sent to physical devices") }}</span></h2>
+            <div class="box is-size-7">
+                {% for output in outputs %}
+                <div class="machine-line">
+                    <span class="has-text-weight-semibold">'{{ output.performer }}'</span>
+                    {% for command in output.commands %}<span class="tag is-light">{{ command }}</span>{% endfor %}
+                </div>
+                {% else %}
+                <p class="has-text-grey">{{ _("Nothing") }}</p>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="machine-section" id="history">
+            <h2 class="title is-6">{{ _("History") }}</h2>
+            {% if sensor %}
+                {% include "changes_sensor.html" %}
+            {% endif %}
+            {% for row in history %}
+                {% include "changes_row.html" %}
+            {% else %}
+                {% if not sensor %}<p class="is-size-7 has-text-grey">{{ _("No changes yet") }}</p>{% endif %}
+            {% endfor %}
+        </section>
+
+        {% endif %}
+
+        <section class="machine-section" id="events">
+            <h2 class="title is-6">{{ _("Events") }}</h2>
         <details class="box mb-4">
             <summary style="cursor:pointer;list-style:none;">
                 <div class="is-flex is-flex-wrap-wrap is-align-items-center" style="gap: 0.5rem;">
@@ -58,173 +257,7 @@
             {% with panel_events = event_panel_items %}{% include "event_state_panel.html" %}{% endwith %}
         </details>
 
-        {% if user.configure %}
-        <div class="mt-4">
-
-            {% if command_performers or scheduled_triggers %}
-            <p class="has-text-weight-bold mb-3">{{ _("Outputs") }} <span class="is-size-7 has-text-grey has-text-weight-normal">— {{ _("commands sent to physical devices") }}</span></p>
-
-            {% if command_performers %}
-            <p class="has-text-weight-semibold mb-2 ml-2">{{ _("Performers") }}</p>
-            {% for performer, p_groups in command_performers %}
-            <details class="box mb-3" style="cursor: pointer;">
-                <summary class="has-text-weight-semibold" style="list-style: none; display: flex; align-items: center; gap: 0.5rem;">
-                    <span class="icon is-small has-text-grey">
-                        <i class="ti ti-chevron-right" style="transition: transform 0.15s;"></i>
-                    </span>
-                    {{ performer.name }}
-                    {% for g in p_groups %}
-                    <span class="tag is-light is-size-7">{{ g }}</span>
-                    {% endfor %}
-                </summary>
-                <div class="mt-3">
-                    {% for command in performer.commands %}
-                    <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; margin-bottom: 0.25rem;">
-                        <span class="tag is-light is-size-7">{{ (command.label.split(': ', 1)[1]) if ': ' in command.label else command.label }}</span>
-                        {% if command.addresses %}
-                        <div class="is-size-7 has-text-grey-light" style="flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.1rem 0.3rem; padding-left: 0.25rem;">
-                            {% for addr in command.addresses %}<span style="overflow-wrap: anywhere;">{{ addr }}</span>{% if not loop.last %}<span>·</span>{% endif %}{% endfor %}
-                        </div>
-                        {% endif %}
-                    </div>
-                    {% endfor %}
-                </div>
-            </details>
-            {% endfor %}
-            {% endif %}
-
-            {% if scheduled_triggers %}
-            <p class="has-text-weight-semibold mb-2 ml-2">{{ _("Triggers") }}</p>
-            {% for trigger in scheduled_triggers %}
-            <details class="box mb-3 event-filter-item" style="cursor: pointer;"
-                     data-events='{{ trigger.events | tojson }}'>
-                <summary class="has-text-weight-semibold" style="list-style: none; display: flex; align-items: center; gap: 0.5rem;">
-                    <span class="icon is-small has-text-grey">
-                        <i class="ti ti-chevron-right" style="transition: transform 0.15s;"></i>
-                    </span>
-                    {{ trigger.name }}
-                    <span class="tag is-light is-size-7 ml-2">{{ _(trigger.kind) }}</span>
-                </summary>
-                <div class="mt-3">
-                    {% if trigger.performers %}
-                    <p class="is-size-7 has-text-grey mb-1">{{ _("Notifies performer") }}</p>
-                    <div class="tags mb-2">
-                        {% for p in trigger.performers %}
-                        <span class="tag is-light is-size-7">{{ p }}</span>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                    {% if trigger.event_displays %}
-                    <p class="is-size-7 has-text-grey mb-1">{{ _("Sends") }}</p>
-                    <div class="tags">
-                        {% for e in trigger.event_displays %}
-                        <span class="tag is-light is-size-7">{{ e }}</span>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                    {% if trigger.details %}
-                    <p class="is-size-7 has-text-grey mb-1 mt-2">{{ _("Details") }}</p>
-                    <div>
-                        {% for detail in trigger.details %}
-                        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.15rem;">
-                            <span class="is-size-7 has-text-grey" style="min-width: 6rem;">{{ _(detail.label) }}</span>
-                            <span class="is-size-7">{{ _(detail.value) }}</span>
-                        </div>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                </div>
-            </details>
-            {% endfor %}
-            {% endif %}
-
-            {% endif %}
-
-            {% if trigger_performers or reactive_triggers %}
-            <p class="has-text-weight-bold mb-3 mt-4">{{ _("Inputs") }} <span class="is-size-7 has-text-grey has-text-weight-normal">— {{ _("signals received from sensors & events") }}</span></p>
-
-            {% if trigger_performers %}
-            <p class="has-text-weight-semibold mb-2 ml-2">{{ _("Performers") }}</p>
-            {% for performer, p_groups, performer_events, trigger_event_strs in trigger_performers %}
-            <details class="box mb-3 event-filter-item" style="cursor: pointer;"
-                     data-events='{{ performer_events | tojson }}'>
-                <summary class="has-text-weight-semibold" style="list-style: none; display: flex; align-items: center; gap: 0.5rem;">
-                    <span class="icon is-small has-text-grey">
-                        <i class="ti ti-chevron-right" style="transition: transform 0.15s;"></i>
-                    </span>
-                    {{ performer.name }}
-                    {% for g in p_groups %}
-                    <span class="tag is-light is-size-7">{{ g }}</span>
-                    {% endfor %}
-                </summary>
-                <div class="mt-3">
-                    {% for trigger, event_strs in trigger_event_strs %}
-                    <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; margin-bottom: 0.25rem;">
-                        <span class="tag is-light is-size-7">{{ (trigger.label.split(': ', 1)[1]) if ': ' in trigger.label else trigger.label }}</span>
-                        {% for e_str in event_strs %}
-                        <span class="tag is-light is-size-7">{{ e_str }}</span>
-                        {% endfor %}
-                        {% if trigger.addresses %}
-                        <div class="is-size-7 has-text-grey-light" style="flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.1rem 0.3rem; padding-left: 0.25rem;">
-                            {% for addr in trigger.addresses %}<span style="overflow-wrap: anywhere;">{{ addr }}</span>{% if not loop.last %}<span>·</span>{% endif %}{% endfor %}
-                        </div>
-                        {% endif %}
-                    </div>
-                    {% endfor %}
-                </div>
-            </details>
-            {% endfor %}
-            {% endif %}
-
-            {% if reactive_triggers %}
-            <p class="has-text-weight-semibold mb-2 ml-2">{{ _("Triggers") }}</p>
-            {% for trigger in reactive_triggers %}
-            <details class="box mb-3 event-filter-item" style="cursor: pointer;"
-                     data-events='{{ trigger.events | tojson }}'>
-                <summary class="has-text-weight-semibold" style="list-style: none; display: flex; align-items: center; gap: 0.5rem;">
-                    <span class="icon is-small has-text-grey">
-                        <i class="ti ti-chevron-right" style="transition: transform 0.15s;"></i>
-                    </span>
-                    {{ trigger.name }}
-                    <span class="tag is-light is-size-7 ml-2">{{ _(trigger.kind) }}</span>
-                </summary>
-                <div class="mt-3">
-                    {% if trigger.performers %}
-                    <p class="is-size-7 has-text-grey mb-1">{{ _("Triggered via") }}</p>
-                    <div class="tags mb-2">
-                        {% for p in trigger.performers %}
-                        <span class="tag is-light is-size-7">{{ p }}</span>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                    {% if trigger.event_displays %}
-                    <p class="is-size-7 has-text-grey mb-1">{{ _("Sends") }}</p>
-                    <div class="tags">
-                        {% for e in trigger.event_displays %}
-                        <span class="tag is-light is-size-7">{{ e }}</span>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                    {% if trigger.details %}
-                    <p class="is-size-7 has-text-grey mb-1 mt-2">{{ _("Details") }}</p>
-                    <div>
-                        {% for detail in trigger.details %}
-                        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.15rem;">
-                            <span class="is-size-7 has-text-grey" style="min-width: 6rem;">{{ _(detail.label) }}</span>
-                            <span class="is-size-7">{{ _(detail.value) }}</span>
-                        </div>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                </div>
-            </details>
-            {% endfor %}
-            {% endif %}
-
-            {% endif %}
-
-        </div>
-        {% endif %}
+        </section>
 
     </div>
 </section>

@@ -1,8 +1,8 @@
 import unittest
-from ws.tests.testcase import MyHomeTestCase
+from ws.tests.testcase import AuthenticatedTestCase
 
 
-class DetailsTestCase(MyHomeTestCase):
+class DetailsTestCase(AuthenticatedTestCase):
     async def test_get(self):
         for collection in self.app.resources.appliances:
             for appliance in self.app.resources.appliances[collection]:
@@ -15,34 +15,15 @@ class DetailsTestCase(MyHomeTestCase):
                 assert appliance.name in text
 
     async def test_protocol_trigger_shows_performer_name(self):
-        """Protocol trigger details include the name of the triggering performer."""
-        from ws.handler.details import Handler
-
-        resources = self.app.resources
-        handler = Handler(resources)
-
-        found = False
-        for collection in resources.appliances:
-            for appliance in resources.appliances[collection]:
-                reactive, scheduled = handler.get_scheduler_triggers(appliance)
-                for entry in reactive + scheduled:
-                    for detail in entry["details"]:
-                        if detail["label"] in (
-                            "Triggered by performer",
-                            "Triggered by (A+)",
-                        ):
-                            found = True
-                            break
-                    if found:
-                        break
-                if found:
-                    break
-            if found:
-                break
-
-        assert (
-            found
-        ), "No 'Triggered by performer' detail found in any appliance"
+        """A schedule started by a protocol trigger names its performer
+        among the inputs."""
+        request = await self.client.request(
+            "GET", "/appliance/zone%20light/details"
+        )
+        text = await request.text()
+        inputs = text[text.index('id="inputs"') : text.index('id="outputs"')]
+        assert "Triggered by performer" in inputs
+        assert "zone light triggers" in inputs
 
 
 if __name__ == "__main__":
