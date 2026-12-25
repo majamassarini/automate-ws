@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2021 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 from ws.handler.event.appliance.light.show import cycles
 from ws.handler.event.appliance.light.show import period
 from ws.handler.event.appliance.light.show import ending_hue

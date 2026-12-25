@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The What's next page (homino#210): the timers armed and the next runs,
 live as they're armed, fired and cancelled."""
 

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """HTTP-level tests for the appliance action endpoints:
 
 - POST /appliance/{name}/apply_to_collection

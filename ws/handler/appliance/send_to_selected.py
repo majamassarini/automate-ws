@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 import asyncio
 from ws.handler.appliance.handler import _event_class
 from aiohttp_security import check_permission

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Each sound player volume scale is shown, and editable, only in the states
 that play it: volume_scale in Sleepy Forced On, fade_in.volume_scale in Fade
 In and Greeting, fade_out.volume_scale in Fade Out."""

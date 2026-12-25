@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The schedules sending to an appliance, as the details page shows them.
 
 Everything comes from :mod:`home.explain.flow`: the graph of the brain's

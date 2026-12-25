@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Every delivery the brain made, and what each event did (homino#206).
 
 The Events page reads ``records:deliveries`` (:mod:`home.redis.records`):

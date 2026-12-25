@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The Why page (homino#207): the chain of causes and the consequences of
 a record, both ways."""
 

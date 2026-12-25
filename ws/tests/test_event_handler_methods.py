@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Tests for event-handler methods that are not exercised by the HTTP-level
 tests because the relevant appliance types or event values are absent from
 the test fixture.

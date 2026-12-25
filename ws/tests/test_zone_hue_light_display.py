@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """A zone hue light shows the zone events in every state, and the brightness,
 hue, saturation and temperature only of the state that uses them: the
 circadian ones in On, the user's in Forced On, the alarm ones in Alarmed

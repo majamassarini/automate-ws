@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """What changed in the house, from the brain's records (homino#205).
 
 The brain writes a record for each delivery (:mod:`home.record`) in two

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """The Changes page, the home page: what changed in the house, and why
 (homino#205). Its rows come from the feed the brain's records fill
 (:mod:`ws.changes`); new ones arrive through the websocket."""
