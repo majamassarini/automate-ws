@@ -1,5 +1,6 @@
 <div class="events-record">
     <a href="{{ record.url }}" class="has-text-weight-semibold">{{ record.appliance }}</a>
+    <a href="{{ record.why_url }}" class="is-size-7" title="{{ _('Why') }}"><span class="icon is-small"><i class="ti ti-help-circle"></i></span></a>
     {% for event in record.events %}
     <span class="events-event">
         <span class="tag is-light">{{ event.name }}{% if event.value is not none %} = {{ event.value }}{% endif %}</span>

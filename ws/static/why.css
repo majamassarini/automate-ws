@@ -1,0 +1,22 @@
+.why-chain, .why-tree {
+    list-style: none;
+    margin-left: 0;
+}
+.why-tree .why-tree {
+    margin-left: 1.5rem;
+    border-left: 1px solid var(--bulma-border);
+    padding-left: 0.75rem;
+}
+.why-chain li, .why-tree li {
+    margin: 0.35rem 0;
+}
+.why-this {
+    font-weight: 600;
+}
+.why-event {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin: 0.2rem 0;
+}

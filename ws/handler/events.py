@@ -51,6 +51,7 @@ class Handler(Parent):
             "old_state": record.old_state,
             "new_state": record.new_state,
             "events": Said.each(record, kind),
+            "why_url": str(request.app.router["why"].url_for(id=record.id)),
         }
 
     def burst(self, request, burst: Burst) -> Dict[str, Any]:

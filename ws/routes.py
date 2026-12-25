@@ -5,6 +5,7 @@ from ws import handler
 def setup(app, resources, websocket_handler):
     changes_handler = handler.changes.Handler(resources)
     events_handler = handler.events.Handler(resources)
+    why_handler = handler.why.Handler(resources)
     collections_handler = handler.collections.Handler(resources)
     collection_handler = handler.collection.Handler(resources)
     appliance_handler = handler.appliance.Handler(resources)
@@ -40,6 +41,7 @@ def setup(app, resources, websocket_handler):
     send_to_selected_regexp = r"/appliance/{name}/send_to_selected"
     history_regexp = r"/appliance/{name}/history"
     details_regexp = r"/appliance/{name}/details"
+    why_regexp = r"/why/{id:\d+-\d+}"
     app.router.add_routes(
         [
             web.get("/", changes_handler.get),
@@ -47,6 +49,7 @@ def setup(app, resources, websocket_handler):
             web.get("/changes/more", changes_handler.get_more),
             web.get("/events", events_handler.get),
             web.get("/events/list", events_handler.get_list),
+            web.get(why_regexp, why_handler.get),
             web.get("/collections", collections_handler.get),
             web.get("/ws", websocket_handler.get),
             web.post("/login", login_handler.post),
@@ -85,3 +88,4 @@ def setup(app, resources, websocket_handler):
     app.router.add_resource(send_to_selected_regexp, name="send_to_selected")
     app.router.add_resource(history_regexp, name="history")
     app.router.add_resource(details_regexp, name="details")
+    app.router.add_resource(why_regexp, name="why")

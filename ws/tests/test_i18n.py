@@ -366,3 +366,22 @@ class TestEventsPageTranslated(unittest.TestCase):
             shown.update(re.findall(r"_\('([^']+)'\)", text))
         shown -= {"label"}
         self.assertEqual([], sorted(w for w in shown if w not in _IT))
+
+
+class TestWhyPageTranslated(unittest.TestCase):
+    def test_every_string_of_the_why_page_has_an_italian_translation(self):
+        import pathlib
+        import re
+
+        from ws.i18n import _IT
+
+        templates = (
+            pathlib.Path(__file__).resolve().parent.parent / "templates"
+        )
+        # a timer's cancelled_when, put together in why.html
+        shown = {"cancelled when exiting", "cancelled when entering"}
+        for name in ("why.html", "why_record.html", "events_record.html"):
+            text = (templates / name).read_text()
+            shown.update(re.findall(r"_\(\"([^\"]+)\"\)", text))
+            shown.update(re.findall(r"_\('([^']+)'\)", text))
+        self.assertEqual([], sorted(w for w in shown if w not in _IT))

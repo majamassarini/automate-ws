@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}" data-theme="auto">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.3/css/bulma.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.30.0/dist/tabler-icons.min.css">
+    <link rel="stylesheet" href="/static/homino.css?v=13">
+    <link rel="stylesheet" href="/static/why.css?v=1">
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script type="text/javascript" src="/static/homino.js?v=5"></script>
+    <title>{{ _("Why") }}: {{ record.appliance }}</title>
+</head>
+
+<body>
+<section class="section">
+    <div class="container">
+
+        {% include "navbar.html" %}
+
+        <h1 class="title is-4">{{ _("Why") }}: {{ record.appliance }}
+            {% if record.old_state != record.new_state %}{{ _(record.old_state) }} → {{ _(record.new_state) }}{% else %}{{ _(record.new_state) }}{% endif %}
+        </h1>
+
+        <h2 class="title is-6">{{ _("Causes") }}</h2>
+        <ol class="why-chain mb-5">
+            {% if lost %}
+            <li class="has-text-grey is-size-7">{{ _("An older cause is no more kept") }} ({{ lost }})</li>
+            {% endif %}
+            {% for r in causes %}
+            <li><a class="why-link" href="{{ r.why_url }}"><span class="icon is-small"><i class="ti ti-arrow-back-up"></i></span></a>
+                {% include "why_record.html" %}</li>
+            {% endfor %}
+            <li class="why-this">{% set r = record %}{% include "why_record.html" %}</li>
+        </ol>
+        {% if not causes and not lost %}
+        <p class="is-size-7 has-text-grey mb-5">{{ _("Nothing led to it: it started here") }}</p>
+        {% endif %}
+
+        <h2 class="title is-6">{{ _("Events delivered") }}</h2>
+        <div class="box mb-5">
+            {% for event in record.events %}
+            <div class="why-event">
+                <span class="tag is-light">{{ event.name }}{% if event.value is not none %} = {{ event.value }}{% endif %}</span>
+                <span class="is-size-7">{{ _(event.outcome) }}</span>
+                {% if event.ignored_by %}<span class="is-size-7 has-text-grey">{{ _(event.ignored_by) }} {{ _("doesn't react to") }} {{ event.name }}</span>{% endif %}
+            </div>
+            {% endfor %}
+            {% if record.transition %}
+            <p class="is-size-7 mt-2">{{ _("Transition") }}: {{ _(record.old_state) }} → {{ _(record.new_state) }} {{ _("on") }} {{ record.transition }}</p>
+            {% endif %}
+        </div>
+
+        <h2 class="title is-6">{{ _("Commands sent") }}</h2>
+        <div class="box mb-5">
+            {% for command in record.commands %}
+            <div class="is-family-monospace is-size-7">{{ command }}</div>
+            {% else %}
+            <p class="is-size-7 has-text-grey">{{ _("None") }}</p>
+            {% endfor %}
+        </div>
+
+        <h2 class="title is-6">{{ _("Timers") }}</h2>
+        <div class="box mb-5">
+            {% for each in armed %}
+            <div class="why-event">
+                <span class="icon is-small"><i class="ti ti-clock-play"></i></span>
+                <span>'{{ each.timer.schedule }}' {{ _("for") }} '{{ each.timer.performer }}', {{ _("due") }} {{ each.due }}</span>
+                {% if each.timer.cancelled_when %}<span class="is-size-7 has-text-grey">{{ _("cancelled when " + each.timer.cancelled_when) }}</span>{% endif %}
+                {% if each.fired %}<a class="is-size-7" href="{{ each.fired }}">{{ _("fired") }}</a>{% endif %}
+            </div>
+            {% endfor %}
+            {% for timer in record.cancelled %}
+            <div class="why-event">
+                <span class="icon is-small"><i class="ti ti-clock-off"></i></span>
+                <span>'{{ timer.schedule }}' {{ _("for") }} '{{ timer.performer }}': {{ _("cancelled") }}</span>
+            </div>
+            {% endfor %}
+            {% if not armed and not record.cancelled %}
+            <p class="is-size-7 has-text-grey">{{ _("None") }}</p>
+            {% endif %}
+        </div>
+
+        <h2 class="title is-6">{{ _("What it caused") }}</h2>
+        {% macro tree(items) %}
+        <ul class="why-tree">
+            {% for item in items %}
+            <li><a class="why-link" href="{{ item.record.why_url }}"><span class="icon is-small"><i class="ti ti-arrow-forward-up"></i></span></a>
+                {% set r = item.record %}{% include "why_record.html" %}
+                {% if item.caused %}{{ tree(item.caused) }}{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% endmacro %}
+        {% if caused %}{{ tree(caused) }}{% else %}<p class="is-size-7 has-text-grey">{{ _("Nothing") }}</p>{% endif %}
+
+    </div>
+</section>
+</body>
+</html>
