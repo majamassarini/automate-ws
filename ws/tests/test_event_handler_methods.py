@@ -28,7 +28,6 @@ from ws.handler.event.appliance.event import float as appliance_float_handler
 from ws.handler.event.appliance.event import str as appliance_str_handler
 from ws.authorization import Policy, check_credentials
 
-
 # ---------------------------------------------------------------------------
 # Handlers that need no meaningful resources for the tested methods
 # ---------------------------------------------------------------------------

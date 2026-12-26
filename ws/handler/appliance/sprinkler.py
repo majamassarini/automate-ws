@@ -5,7 +5,6 @@ import home
 from ws.handler.appliance.light import Handler as Parent
 from ws.handler.appliance.state_values import StateValues
 
-
 state = home.appliance.sprinkler.state
 sprinkler_event = home.appliance.sprinkler.event
 

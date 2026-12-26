@@ -5,7 +5,6 @@ import home
 from ws.handler.appliance.state_values import StateValues
 from ws.handler.appliance.light import Handler as Parent
 
-
 state = home.appliance.light.indoor.dimmerable.state
 light_event = home.appliance.light.event
 
