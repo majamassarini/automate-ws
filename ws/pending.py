@@ -13,7 +13,6 @@ from typing import Awaitable, Callable, Optional
 from home.pending import Pending
 from home.redis.pending import key_of
 
-
 #: what to do when the brain publishes what it has pending
 OnChange = Callable[[], Awaitable[None]]
 

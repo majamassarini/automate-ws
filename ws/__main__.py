@@ -108,7 +108,7 @@ if __name__ == "__main__":
         metavar="LOKI DATASOURCE UID",
         help="Grafana Loki datasource UID (find it in Grafana → Connections → Data sources → Loki)",
     )
-    (options, _) = parser.parse_args()
+    options, _ = parser.parse_args()
     if options.configuration_file:
         options = home.configs.parse(vars(options), options.configuration_file)
 

@@ -4,7 +4,6 @@
 import home
 from ws.handler.appliance.light.indoor.dimmerable import Handler as Parent
 
-
 state = home.appliance.sound.player.state
 player_event = home.appliance.sound.player.event
 circadian_rhythm = player_event.forced.circadian_rhythm

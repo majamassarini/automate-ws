@@ -18,7 +18,6 @@ from ws.handler.appliance.handler import _event_class
 from ws.tests.testcase import AuthenticatedTestCase, Resources
 from ws.handler import Handler as BaseHandler
 
-
 # ---------------------------------------------------------------------------
 # _event_class unit tests (no HTTP, no server)
 # ---------------------------------------------------------------------------

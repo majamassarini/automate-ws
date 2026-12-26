@@ -27,7 +27,6 @@ from aiohttp_security import SessionIdentityPolicy
 from aiohttp_session import setup as setup_session
 from aiohttp_session import SimpleCookieStorage
 
-
 LOGGER_NAME = "ws tests"
 
 

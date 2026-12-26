@@ -12,7 +12,6 @@ from ws.handler.changes import Handler as ChangesHandler
 from ws.handler.events import Handler as EventsHandler
 from ws.handler.whats_next import Handler as NextHandler
 
-
 #: the message telling a page to reload itself (static/homino.js)
 RELOAD = "reload"
 

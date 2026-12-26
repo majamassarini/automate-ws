@@ -4,7 +4,6 @@
 import home
 from ws.handler.appliance.light.indoor.dimmerable import Handler as Parent
 
-
 state = home.appliance.light.indoor.hue.state
 light_event = home.appliance.light.event
 
