@@ -61,6 +61,7 @@ from ws.handler.event.enum import (
     motion,
     wind,
     rain,
+    fog,
     scene,
     enable,
     presence,

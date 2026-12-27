@@ -35,3 +35,4 @@ class Handler(Parent):
 
 
 from ws.handler.appliance.socket.presence import christmas
+from ws.handler.appliance.socket.presence import christmas_effect
