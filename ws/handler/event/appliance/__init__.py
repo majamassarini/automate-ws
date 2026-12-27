@@ -4,6 +4,7 @@
 from ws.handler.event.appliance import (
     event,
     light,
+    socket,
     sound,
     sprinkler,
     thermostat,
