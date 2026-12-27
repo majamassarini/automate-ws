@@ -66,3 +66,25 @@ class TestChristmasEffectDisplay(unittest.TestCase):
             appliance = _appliance(state.VALUE)
             self.assertEqual(self.handler.get_label(appliance), state.VALUE)
             self.assertIsNotNone(self.handler.get_icon(appliance))
+
+
+class TestFogAndSeasonHandlers(unittest.TestCase):
+    def test_fog_reads_as_yes_or_no_with_an_icon(self):
+        fog = event_mapper[(None, home.event.fog.Event)](None)
+        self.assertEqual(fog._get_str(home.event.fog.Event.On), fog.YES)
+        self.assertEqual(fog._get_str(home.event.fog.Event.Off), fog.NO)
+        self.assertEqual(fog.get_icon(home.event.fog.Event.On), "ti ti-mist")
+        self.assertEqual(
+            fog.get_icon(home.event.fog.Event.Off), "ti ti-mist-off"
+        )
+
+    def test_fog_leaves_an_unknown_value_as_it_is(self):
+        fog = event_mapper[(None, home.event.fog.Event)](None)
+        self.assertEqual(fog._get_str("unknown"), "unknown")
+        self.assertEqual(fog.get_icon("unknown"), "unknown")
+
+    def test_every_day_of_the_season_has_a_text_and_an_icon(self):
+        season = event_mapper[(None, home.event.holiday.season.Event)](None)
+        for day in home.event.holiday.season.Event:
+            self.assertNotEqual(season._get_str(day), day)
+            self.assertTrue(season.get_icon(day).startswith("ti ti-"))
