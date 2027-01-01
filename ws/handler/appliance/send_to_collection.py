@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 import asyncio
+from home.redis.gateway.client.appliance import NOTIFY
+
 from ws.handler.appliance.handler import _event_class
 
 from ws.handler.appliance import Handler as Parent
@@ -21,7 +23,5 @@ class Handler(Parent):
         collection = self._home_resources.appliances.collection_for(appliance)
         for other in self._home_resources.appliances[collection]:
             if other.__class__ == appliance.__class__:
-                other.notify(event)
-                await self._home_resources.redis_gateway.save(other)
-                await self._home_resources.redis_gateway.notify(other)
+                await self._ask(other, [[NOTIFY, event]])
                 await asyncio.sleep(0.1)

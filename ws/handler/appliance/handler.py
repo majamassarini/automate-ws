@@ -10,6 +10,8 @@ from aiohttp_security import check_permission
 from urllib.parse import parse_qsl
 from multidict import MultiDict
 
+from home.redis.gateway.client.appliance import DISABLE, ENABLE, NOTIFY
+
 from ws.authorization import Policy
 from ws.handler import Handler as Parent
 
@@ -55,6 +57,27 @@ def _event_class(module: str, klass: str) -> type:
 class Handler(Parent):
 
     ENCODING = "utf-8"
+
+    async def _ask(self, appliance, changes):
+        """Apply changes to the web UI's copy of appliance, so the page
+        shows them at once, and ask the brain for them. The brain runs
+        them as any other change and publishes what came of them, which
+        replaces the copy.
+
+        :param appliance: the appliance to change
+        :param changes: a list of ``[change, event]``, change one of
+            NOTIFY, ENABLE, DISABLE
+        """
+        for change, event in changes:
+            if change == NOTIFY:
+                appliance.notify(event)
+            elif change == ENABLE:
+                appliance.enable(event)
+            elif change == DISABLE:
+                appliance.disable(event)
+        await self._home_resources.redis_gateway.send_changes(
+            appliance, changes
+        )
 
     def get_templates(self, appliance):
         key = appliance.__module__ + "." + appliance.__class__.__name__
@@ -137,9 +160,7 @@ class Handler(Parent):
         except KeyError as e:
             # e.g. a disabled <select> is not submitted with its form
             raise web.HTTPBadRequest(reason=f"Missing field: {e}")
-        _, new_state = appliance.notify(event)
-        await self._home_resources.redis_gateway.save(appliance)
-        await self._home_resources.redis_gateway.notify(appliance)
+        await self._ask(appliance, [[NOTIFY, event]])
 
     async def post(self, request):
         await check_permission(request, Policy.EDIT_PERMISSION)

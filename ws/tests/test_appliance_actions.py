@@ -57,6 +57,18 @@ class ApplyToOthersTestCase(AuthenticatedTestCase):
 
 
 class EnableTestCase(AuthenticatedTestCase):
+    async def test_post_asks_the_brain_to_disable(self):
+        await self.client.request(
+            "POST",
+            f"/appliance/{_LIGHT}/enable",
+            data={"module": _MODULE, "klass": _KLASS, "value": "false"},
+        )
+        gateway = self.app.resources.redis_gateway
+        [(name, changes)] = gateway.asked
+        self.assertEqual("simple light", name)
+        self.assertEqual(["disable"], [change for change, _ in changes])
+        self.assertEqual([], gateway.saved)
+
     async def test_post_enable(self):
         r = await self.client.request(
             "POST",
@@ -131,6 +143,23 @@ class SendToSelectedTestCase(AuthenticatedTestCase):
         )
         self.assertEqual(r.status, 200)
 
+    async def test_post_send_value_asks_the_brain_to_notify(self):
+        await self.client.request(
+            "POST",
+            f"/appliance/{_LIGHT}/send_to_selected",
+            data={
+                "module": _MODULE,
+                "klass": _KLASS,
+                "send_type": "send_value",
+                "appliance_name": "simple light",
+            },
+        )
+        gateway = self.app.resources.redis_gateway
+        [(name, changes)] = gateway.asked
+        self.assertEqual("simple light", name)
+        self.assertEqual(["notify"], [change for change, _ in changes])
+        self.assertEqual([], gateway.saved)
+
     async def test_post_no_selected(self):
         r = await self.client.request(
             "POST",
@@ -142,6 +171,7 @@ class SendToSelectedTestCase(AuthenticatedTestCase):
             },
         )
         self.assertEqual(r.status, 200)
+        self.assertEqual([], self.app.resources.redis_gateway.asked)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 import asyncio
+from home.redis.gateway.client.appliance import DISABLE, ENABLE, NOTIFY
+
 from ws.handler.appliance.handler import _event_class
 from aiohttp_security import check_permission
 from multidict import MultiDict
@@ -38,18 +40,16 @@ class Handler(Parent):
                             other_event = e
                             break
 
+                    changes = []
                     if send_enabled:
-                        if enabled:
-                            other.enable(other_event)
-                        else:
-                            other.disable(other_event)
-
+                        changes.append(
+                            [ENABLE if enabled else DISABLE, other_event]
+                        )
                     if send_value:
-                        other.notify(event)
-
-                    await self._home_resources.redis_gateway.save(other)
-                    await self._home_resources.redis_gateway.notify(other)
-                    await asyncio.sleep(0.1)
+                        changes.append([NOTIFY, event])
+                    if changes:
+                        await self._ask(other, changes)
+                        await asyncio.sleep(0.1)
 
     async def post(self, request):
         await check_permission(request, Policy.EDIT_PERMISSION)

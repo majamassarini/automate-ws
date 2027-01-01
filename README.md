@@ -34,6 +34,11 @@ be running. Set `WS_ADMIN_PASSWORD`, and `WS_USER_PASSWORD` for the user
 login, in the environment: without them the logins are `admin`/`admin`
 and `user`/`user`.
 
+A change made in a page isn't applied by automate-ws: it asks the brain
+for it (notify, enable or disable an event), and the brain runs it like a
+button's and publishes the appliance. So the brain must have
+automate-home with the changes channel (automate-home#118).
+
 ## The pages
 
 - **Changes**, the home page: one row per state change (the appliance, the

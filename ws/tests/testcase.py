@@ -33,6 +33,15 @@ LOGGER_NAME = "ws tests"
 class RedisGatewayStub:
     _timestamp = 0
 
+    def __init__(self):
+        # the changes the web UI asked the brain for, and the appliances
+        # it saved itself
+        self.asked = []
+        self.saved = []
+
+    async def send_changes(self, appliance, changes):
+        self.asked.append((appliance.name, changes))
+
     def run(self, _, __):
         pass
 
@@ -40,6 +49,7 @@ class RedisGatewayStub:
         logging.getLogger(__name__).warning("update {}".format(appliance))
 
     async def save(self, appliance):
+        self.saved.append(appliance.name)
         logging.getLogger(__name__).warning("save {}".format(appliance))
 
     async def notify(self, appliance):
