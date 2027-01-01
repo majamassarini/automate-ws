@@ -351,6 +351,8 @@ _IT: dict[str, str] = {
     "Epiphany": "Epifania",
     "Christmas season": "Periodo natalizio",
     "Is it foggy?": "C'è nebbia?",
+    "Shuffle": "Ordine casuale",
+    "Repeat": "Ripeti",
     "Clear days effect": "Effetto giorni sereni",
     "Foggy days effect": "Effetto giorni di nebbia",
     "Rainy days effect": "Effetto giorni di pioggia",
@@ -435,6 +437,8 @@ _IT: dict[str, str] = {
     "Power production since long time": "Produzione energetica da molto",
     # ---- _get_str values shown in event panels ----
     "yes": "sì",
+    "the playlist": "la playlist",
+    "the track": "il brano",
     "asleep": "addormentato",
     "awake": "sveglio",
     "sleepy": "assonnato",
