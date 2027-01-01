@@ -57,6 +57,19 @@ class TestEventClassLookup(unittest.TestCase):
 
         self.assertIs(cls, m.Event)
 
+    def test_enum_sound_player_shuffle_of_each_state(self):
+        import home.appliance.sound.player.event as player
+
+        for module in (
+            player.shuffle,
+            player.sleepy_shuffle,
+            player.fade_in.shuffle,
+            player.fade_out.shuffle,
+            player.forced.circadian_rhythm.shuffle,
+            player.repeat,
+        ):
+            self.assertIs(_event_class(module.__name__, "Event"), module.Event)
+
     # --- Non-Enum events (importlib fallback) ---
 
     def test_float_brightness(self):

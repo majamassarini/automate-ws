@@ -135,5 +135,70 @@ class TestSoundPlayerGreetingDisplay(unittest.TestCase):
         )
 
 
+# Each shuffle and the states that play it.
+SHUFFLES = [
+    (
+        event.shuffle.Event.On,
+        {state.forced.on.State.VALUE, state.greeting.State.VALUE},
+    ),
+    (event.sleepy_shuffle.Event.On, {state.forced.sleepy_on.State.VALUE}),
+    (
+        event.forced.circadian_rhythm.shuffle.Event.On,
+        {state.forced.circadian_rhythm.State.VALUE},
+    ),
+    (event.fade_in.shuffle.Event.On, {state.fade_in.State.VALUE}),
+    (event.fade_out.shuffle.Event.On, {state.fade_out.State.VALUE}),
+]
+PLAYING_STATES = set().union(*(states for _, states in SHUFFLES))
+SILENT_STATES = (state.off.State.VALUE, state.forced.off.State.VALUE)
+
+
+class TestSoundPlayerShuffleAndRepeatDisplay(unittest.TestCase):
+    """Each state shows only the shuffle it plays, and the repeat while it
+    plays; Off and Forced Off show neither."""
+
+    def setUp(self):
+        self.handler = Handler(None)
+
+    def test_each_shuffle_and_the_repeat_have_an_event_handler(self):
+        for shuffle, _ in SHUFFLES:
+            self.assertIn((None, type(shuffle)), event_mapper)
+        self.assertIn((None, event.repeat.Event), event_mapper)
+
+    def test_each_state_shows_only_its_own_shuffle(self):
+        for value in PLAYING_STATES | set(SILENT_STATES):
+            for shuffle, states in SHUFFLES:
+                self.assertEqual(
+                    self.handler.is_displayed(_appliance(value), shuffle),
+                    value in states,
+                    f"{type(shuffle).__module__} in {value}",
+                )
+
+    def test_the_repeat_is_shown_while_playing(self):
+        for value in PLAYING_STATES | set(SILENT_STATES):
+            self.assertEqual(
+                self.handler.is_displayed(
+                    _appliance(value), event.repeat.Event.All
+                ),
+                value in PLAYING_STATES,
+                value,
+            )
+
+    def test_labels_and_icons(self):
+        shuffle = event_mapper[(None, event.fade_in.shuffle.Event)](None)
+        self.assertEqual(
+            shuffle.get(event.fade_in.shuffle.Event.On).value, "yes"
+        )
+        self.assertEqual(
+            shuffle.get_icon(event.fade_in.shuffle.Event.Off),
+            "ti ti-list-numbers",
+        )
+        repeat = event_mapper[(None, event.repeat.Event)](None)
+        self.assertEqual(repeat.get(event.repeat.Event.One).value, "the track")
+        self.assertEqual(
+            repeat.get_icon(event.repeat.Event.Off), "ti ti-repeat-off"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

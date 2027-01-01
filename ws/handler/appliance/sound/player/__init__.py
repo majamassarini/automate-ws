@@ -48,6 +48,15 @@ class Handler(Parent):
             player_event.fade_out.volume_scale.Event,
         ),
     }
+    # The shuffle each state plays; Off and Forced Off play nothing.
+    SHUFFLES = {
+        state.forced.on.State.VALUE: player_event.shuffle.Event,
+        state.greeting.State.VALUE: player_event.shuffle.Event,
+        state.forced.sleepy_on.State.VALUE: player_event.sleepy_shuffle.Event,
+        state.forced.circadian_rhythm.State.VALUE: circadian_rhythm.shuffle.Event,
+        state.fade_in.State.VALUE: player_event.fade_in.shuffle.Event,
+        state.fade_out.State.VALUE: player_event.fade_out.shuffle.Event,
+    }
     LABEL_FADE_IN = "Fade In"
     LABEL_FADE_OUT = "Fade Out"
     LABEL_GREETING = "Greeting"
@@ -152,6 +161,10 @@ class Handler(Parent):
                 appliance.state.VALUE
                 == state.forced.circadian_rhythm.State.VALUE
             )
+        if isinstance(event, player_event.repeat.Event):
+            return appliance.state.VALUE in self.SHUFFLES
+        if type(event) in set(self.SHUFFLES.values()):
+            return type(event) is self.SHUFFLES.get(appliance.state.VALUE)
         if isinstance(event, home.event.elapsed.Event):
             return appliance.state.VALUE in (
                 state.fade_in.State.VALUE,
