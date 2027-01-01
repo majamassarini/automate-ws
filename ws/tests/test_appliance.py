@@ -2,7 +2,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 import unittest
+
+import home
 from ws.tests.testcase import AuthenticatedTestCase, MyHomeTestCase
+
+forced = home.appliance.light.event.forced.Event
 
 
 class ApplianceGetTestCase(MyHomeTestCase):
@@ -33,6 +37,22 @@ class AppliancePostTestCase(AuthenticatedTestCase):
         text = await request.text()
         assert "simple light" in text
         assert "Off" in text
+
+    async def test_post_asks_the_brain_for_the_event(self):
+        await self.client.request(
+            "POST",
+            "/appliance/simple%20light",
+            data={
+                "module": "home.appliance.light.event.forced",
+                "klass": "Event",
+                "value": "On",
+            },
+        )
+        gateway = self.app.resources.redis_gateway
+        self.assertEqual(
+            [("simple light", [["notify", forced.On]])], gateway.asked
+        )
+        self.assertEqual([], gateway.saved)
 
     async def test_post_without_value_returns_400(self):
         # a disabled <select> is not submitted with its form
