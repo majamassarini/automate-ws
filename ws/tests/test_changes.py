@@ -6,6 +6,7 @@
 
 import asyncio
 import datetime
+import time
 import unittest
 
 from home.record import (
@@ -246,11 +247,14 @@ class TestFollower(unittest.IsolatedAsyncioTestCase):
         async def on_row(row):
             seen.append(row)
 
-        now = MORNING + 3600
-        await brain.write(switched(MORNING, "Off", "Forced On", "On"))
+        # The brain trims what is older than a week before the real
+        # clock, so this morning must be recent, not MORNING.
+        morning = time.time() - 2 * 3600
+        now = morning + 3600
+        await brain.write(switched(morning, "Off", "Forced On", "On"))
         await brain.write(
             a_delivery(
-                MORNING + 1,
+                morning + 1,
                 "dimmerable light",
                 "Forced On",
                 [Event(BRIGHTNESS, "40", Outcome.STORED)],
